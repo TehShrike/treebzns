@@ -3,7 +3,6 @@
 	import WideTextareaField from '#component/WideTextareaField.svelte'
 	import NumberInput from '#component/NumberInput.svelte'
 	import IntegerInput from '#component/IntegerInput.svelte'
-	import DeleteButton from '#component/list_input/DeleteButton.svelte'
 	import type { WorkItemForm } from '../work_item_form.svelte.ts'
 	import type { WorkTypeRow } from '#lib/generic_queries/work_type.ts'
 	import type { EquipmentRow } from '#lib/generic_queries/equipment.ts'
@@ -57,14 +56,6 @@
 				bind:value={work_item.record.form_values.product}
 			>
 		</label>
-		<div data-hide={is_placeholder}>
-			<DeleteButton
-				label="Remove work item"
-				disabled={is_in_use}
-				title={is_in_use ? WORK_ITEM_REFERENCED_MESSAGE : undefined}
-				onclick={remove}
-			/>
-		</div>
 	</div>
 
 	{#if equipment.length > 0}
@@ -129,6 +120,15 @@
 			/>
 		</label>
 	</div>
+
+	{#if !is_placeholder}
+		<div class="actions">
+			{#if is_in_use}
+				<span class="in_use">{WORK_ITEM_REFERENCED_MESSAGE}</span>
+			{/if}
+			<button type="button" disabled={is_in_use} onclick={remove}>Delete work item</button>
+		</div>
+	{/if}
 </fieldset>
 
 <style>
@@ -145,16 +145,29 @@
 	}
 
 	.type_and_product {
-		display: grid;
-		grid-template-columns: minmax(0, max-content) minmax(0, 1fr) auto;
-		align-items: end;
+		display: flex;
+		flex-wrap: wrap;
 		gap: var(--gap_half);
 		width: 100%;
 		max-width: var(--wide_input);
 	}
 
-	[data-hide="true"] {
-		visibility: hidden;
+	.type_and_product > label {
+		flex: 1 1 12rem;
+		min-width: 0;
+	}
+
+	.actions {
+		display: flex;
+		justify-content: flex-end;
+		align-items: center;
+		gap: var(--gap_half);
+		width: 100%;
+		max-width: var(--wide_input);
+	}
+
+	.in_use {
+		color: var(--text_color_light);
 	}
 
 	.scroller {
