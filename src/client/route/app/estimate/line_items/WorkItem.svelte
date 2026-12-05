@@ -11,12 +11,11 @@
 	import { assert_get } from '#shared/map.ts'
 	import { find, map } from '#shared/array.ts'
 
-	const { work_item, first_time_estimating, work_types, equipment, is_placeholder, is_in_use, remove }: {
+	const { work_item, first_time_estimating, work_types, equipment, is_in_use, remove }: {
 		work_item: WorkItemForm
 		first_time_estimating: boolean
 		work_types: readonly WorkTypeRow[]
 		equipment: readonly EquipmentRow[]
-		is_placeholder: boolean
 		is_in_use: boolean
 		remove: () => void
 	} = $props()
@@ -31,102 +30,109 @@
 <div class="work_item">
 	<div class="type_and_product">
 		<label>
-			Type
+			{#if !work_item.is_empty}Type{/if}
 			<select
 				required={work_item.missing_work_type}
+				aria-label={work_item.is_empty ? `New work item` : undefined}
 				data-style-as-unsaved={first_time_estimating || work_item.record.value_needs_to_be_saved(`work_type_id`)}
 				bind:value={work_item.record.form_values.work_type_id}
 			>
-				<option value={null}>No type</option>
+				{#if work_item.is_empty}
+					<option value={null} disabled hidden>New work item</option>
+				{:else if work_item.record.form_values.work_type_id === null}
+					<option value={null} disabled hidden>No type</option>
+				{/if}
 				{#each work_types as { work_type_id, name } (work_type_id)}
 					<option value={work_type_id}>{name}</option>
 				{/each}
 			</select>
 		</label>
-		<label>
-			Product
-			<input
-				type="text"
-				maxlength="200"
-				autocomplete="off"
-				placeholder={work_type?.name}
-				data-1p-ignore
-				data-style-as-unsaved={first_time_estimating || work_item.record.value_needs_to_be_saved(`product`)}
-				bind:value={work_item.record.form_values.product}
-			>
-		</label>
-		<div data-hide={is_placeholder}>
+		{#if !work_item.is_empty}
+			<label>
+				Product
+				<input
+					type="text"
+					maxlength="200"
+					autocomplete="off"
+					placeholder={work_type?.name}
+					data-1p-ignore
+					data-style-as-unsaved={first_time_estimating || work_item.record.value_needs_to_be_saved(`product`)}
+					bind:value={work_item.record.form_values.product}
+				>
+			</label>
 			<DeleteButton
 				label="Remove work item"
 				disabled={is_in_use}
 				title={is_in_use ? WORK_ITEM_REFERENCED_MESSAGE : undefined}
 				onclick={remove}
 			/>
-		</div>
+		{/if}
 	</div>
 
-	{#if equipment.length > 0}
-		<div class="scroller">
-			{#each equipment as row (row.equipment_id)}
-				<button type="button" class="add_equipment" onclick={() => work_item.add_equipment(row.equipment_id)}>
-					{equipment_label(row)}
-				</button>
-			{/each}
-		</div>
-
-		{#if work_item.equipment.length === 0}
-			<div class="no_equipment">No equipment selected</div>
-		{:else}
+	{#if !work_item.is_empty}
+		{#if equipment.length > 0}
 			<div class="scroller">
-				{#each work_item.equipment as work_item_equipment (work_item_equipment.stable_record_identifier)}
-					{@const label = equipment_label(assert_get(equipment_by_id, work_item_equipment.form_values.equipment_id))}
-					{#each { length: Number(work_item_equipment.form_values.count) }}
-						<RemovablePill label="Remove {label}" onclick={() => work_item.remove_equipment(work_item_equipment)}>
-							{label}
-						</RemovablePill>
-					{/each}
+				{#each equipment as row (row.equipment_id)}
+					<button type="button" class="add_equipment" onclick={() => work_item.add_equipment(row.equipment_id)}>
+						{equipment_label(row)}
+					</button>
 				{/each}
 			</div>
+
+			{#if work_item.equipment.length === 0}
+				<div class="no_equipment">No equipment selected</div>
+			{:else}
+				<div class="scroller">
+					{#each work_item.equipment as work_item_equipment (work_item_equipment.stable_record_identifier)}
+						{@const label = equipment_label(assert_get(equipment_by_id, work_item_equipment.form_values.equipment_id))}
+						{#each { length: Number(work_item_equipment.form_values.count) }}
+							<RemovablePill label="Remove {label}" onclick={() => work_item.remove_equipment(work_item_equipment)}>
+								{label}
+							</RemovablePill>
+						{/each}
+					{/each}
+				</div>
+			{/if}
 		{/if}
+
+		<WideTextareaField
+			label="Details"
+			rows={2}
+			value_needs_to_be_saved={first_time_estimating || work_item.record.value_needs_to_be_saved(`work_details`)}
+			bind:value={work_item.record.form_values.work_details}
+		/>
+
+		<div class="calculation">
+			<label class="crew">
+				Crew
+				<IntegerInput
+					nullable={true}
+					min={1}
+					value_needs_to_be_saved={first_time_estimating || work_item.record.value_needs_to_be_saved(`estimated_crew_size`)}
+					bind:value={work_item.record.form_values.estimated_crew_size}
+				/>
+			</label>
+			<label class="hours">
+				Hours
+				<NumberInput
+					nullable={true}
+					decimal_places={2}
+					step_by_one={true}
+					value_needs_to_be_saved={first_time_estimating || work_item.record.value_needs_to_be_saved(`estimated_hours`)}
+					bind:value={work_item.record.form_values.estimated_hours}
+				/>
+			</label>
+			<span class="formula">× {work_item.estimate_hourly_rate === null ? `?` : `$${work_item.estimate_hourly_rate.toString()}`} per hour =</span>
+			<label class="price">
+				Price
+				<NumberInput
+					decimal_places={2}
+					value_needs_to_be_saved={first_time_estimating || work_item.price_needs_to_be_saved}
+					bind:value={work_item.price}
+				/>
+			</label>
+		</div>
 	{/if}
-
-	<WideTextareaField
-		label="Details"
-		rows={2}
-		value_needs_to_be_saved={first_time_estimating || work_item.record.value_needs_to_be_saved(`work_details`)}
-		bind:value={work_item.record.form_values.work_details}
-	/>
-
-	<div class="calculation">
-		<label class="crew">
-			Crew
-			<IntegerInput
-				nullable={true}
-				min={1}
-				value_needs_to_be_saved={first_time_estimating || work_item.record.value_needs_to_be_saved(`estimated_crew_size`)}
-				bind:value={work_item.record.form_values.estimated_crew_size}
-			/>
-		</label>
-		<label class="hours">
-			Hours
-			<NumberInput
-				nullable={true}
-				decimal_places={2}
-				step_by_one={true}
-				value_needs_to_be_saved={first_time_estimating || work_item.record.value_needs_to_be_saved(`estimated_hours`)}
-				bind:value={work_item.record.form_values.estimated_hours}
-			/>
-		</label>
-		<span class="formula">× {work_item.estimate_hourly_rate === null ? `?` : `$${work_item.estimate_hourly_rate.toString()}`} per hour =</span>
-		<label class="price">
-			Price
-			<NumberInput
-				decimal_places={2}
-				value_needs_to_be_saved={first_time_estimating || work_item.price_needs_to_be_saved}
-				bind:value={work_item.price}
-			/>
-		</label>
-	</div>
 </div>
 
 <style>
@@ -144,10 +150,6 @@
 		gap: var(--gap_half);
 		width: 100%;
 		max-width: var(--wide_input);
-	}
-
-	[data-hide="true"] {
-		visibility: hidden;
 	}
 
 	.scroller {

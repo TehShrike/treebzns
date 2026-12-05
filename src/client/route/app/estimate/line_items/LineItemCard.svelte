@@ -67,7 +67,6 @@
 						{first_time_estimating}
 						{work_types}
 						{equipment}
-						is_placeholder={work_item_rows.row_is_placeholder(work_item)}
 						is_in_use={work_item.db_id !== null && work_item_ids_in_use.has(work_item.db_id)}
 						remove={() => work_item_rows.remove(work_item.stable_record_identifier)}
 					/>
