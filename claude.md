@@ -27,6 +27,8 @@ Avoid importing from directories using ../ if it is possible to use a #dir/ impo
 
 Don't touch the todo.md file – if something in there is wrong or already done, list it to me directly for me to address.
 
+Prefer narrow diffs, except when your change makes an existing component, helper, or wrapper redundant. Delete unnecessary abstractions and update their callers, or mention them if removal is large or risky.
+
 ## css
 
 When you need styles based on dynamic state, prefer data attributes rather than classes.  Don't use conditional classes in Svelte components.
