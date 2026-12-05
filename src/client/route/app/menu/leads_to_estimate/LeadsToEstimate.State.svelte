@@ -4,7 +4,6 @@
 	import type { ClientQueryFn } from '#lib/client_query_fn.ts'
 	import AppScreen from '#component/AppScreen.svelte'
 	import WindowCard from '#component/WindowCard.svelte'
-	import Separator from '#component/Separator.svelte'
 	import query_builder from '#shared/sql_request/typed_query_builder.ts'
 	import type { Schema } from '#schema/types.ts'
 	import type { ClientMetrics } from '#shared/type/client.ts'
@@ -102,7 +101,7 @@
 						<div>{filter([row.project.address_line_1, row.project.address_line_2, row.project.city], Boolean).join(`, `)}</div>
 					</div>
 					{#if row.project.lead_details !== ``}
-						<Separator />
+						<hr>
 						<div class="half lead-details">{row.project.lead_details}</div>
 					{/if}
 				</div>

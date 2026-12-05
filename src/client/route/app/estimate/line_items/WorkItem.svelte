@@ -28,12 +28,10 @@
 	const equipment_label = ({ name, short_name }: EquipmentRow) => short_name === `` ? name : short_name
 </script>
 
-<fieldset class="work_item" data-placeholder={is_placeholder}>
-	<legend>{is_placeholder ? `New work item` : `Work item`}</legend>
-
+<div class="work_item">
 	<div class="type_and_product">
 		<label>
-			Work type
+			Type
 			<select
 				required={work_item.missing_work_type}
 				data-style-as-unsaved={first_time_estimating || work_item.record.value_needs_to_be_saved(`work_type_id`)}
@@ -93,7 +91,7 @@
 	{/if}
 
 	<WideTextareaField
-		label="Work details"
+		label="Details"
 		rows={2}
 		value_needs_to_be_saved={first_time_estimating || work_item.record.value_needs_to_be_saved(`work_details`)}
 		bind:value={work_item.record.form_values.work_details}
@@ -129,7 +127,7 @@
 			/>
 		</label>
 	</div>
-</fieldset>
+</div>
 
 <style>
 	.work_item {
@@ -137,11 +135,6 @@
 		flex-direction: column;
 		gap: var(--gap_half);
 		min-width: 0;
-		margin: 0;
-	}
-
-	.work_item[data-placeholder="true"] legend {
-		color: var(--text_color_light);
 	}
 
 	.type_and_product {

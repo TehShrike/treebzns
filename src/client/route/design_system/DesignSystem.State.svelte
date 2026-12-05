@@ -2,7 +2,6 @@
 	import { state_type } from "#lib/client_type.ts";
 	import AppScreen from "#component/AppScreen.svelte";
 	import WindowCard from "#component/WindowCard.svelte";
-	import Separator from "#component/Separator.svelte";
 	import FormLayout from "#component/FormLayout.svelte";
 	import ListInput from "#component/list_input/ListInput.svelte";
 	import TextInput from "#component/list_input/TextInput.svelte";
@@ -510,8 +509,8 @@
 				title bar text as <code>title</code> and the body as children. Pass a
 				<code>status_bar</code> snippet to render a status bar. The snippet renders the
 				<code>status-bar-field</code> elements itself. Pass <code>href</code> to make the whole
-				card a link. Pass <code>on_title_click</code> to make the title bar a button. The
-				<code>Separator</code> component draws an etched line between body content. Its borders
+				card a link. Pass <code>on_title_click</code> to make the title bar a button. An
+				<code>hr</code> element draws an etched line between body content. Its borders
 				make it read as a horizontal line in a column and a vertical line in a row, so the
 				parent's layout picks the orientation.
 			</p>
@@ -524,7 +523,7 @@
 						{/snippet}
 						<div class="separator_row">
 							<p>This card links to the page you are on.</p>
-							<Separator />
+							<hr>
 							<p>Its body is a row.</p>
 						</div>
 					</WindowCard>
