@@ -15,7 +15,7 @@ Estimation/proposal concepts that needs to exist in the schema:
 - Split line interface: click a "split" button, choose a new item type, have current/new fields for title/description/equipment.
 - Need handling for failed/cancelled uploads.  But what?  Maybe just error messages somewhere in the status bar
 - Needs to work taking photos landscape (take up less vertical space in general)
-- Delete line items/work items
+- Delete work items
 - Delete photos
 
 ## Notes with Andrew 2026-11-14
