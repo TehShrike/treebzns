@@ -30,7 +30,7 @@
 <div class="work_item">
 	<div class="wrap_row type_row">
 		<label>
-			{#if !work_item.is_empty}Type{/if}
+			Type
 			<select
 				required={work_item.missing_work_type}
 				aria-label={work_item.is_empty ? `New work item` : undefined}
