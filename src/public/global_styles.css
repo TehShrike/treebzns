@@ -18,6 +18,50 @@
 	gap: var(--gap_unit);
 }
 
+.wrap_row {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-end;
+	gap: var(--gap_half);
+	width: 100%;
+}
+
+:where(.wrap_row > *) {
+	flex: 0 1 auto;
+	min-width: 0;
+	max-width: 100%;
+}
+
+.size_short {
+	width: 100%;
+	max-width: min(100%, 8rem);
+}
+
+.size_medium {
+	width: 100%;
+	max-width: min(100%, 24rem);
+}
+
+.size_wide {
+	width: 100%;
+	max-width: min(100%, var(--wide_input));
+}
+
+.wrap_row > .size_short {
+	flex: 1 1 6rem;
+	width: auto;
+}
+
+.wrap_row > .size_medium {
+	flex: 1 1 12rem;
+	width: auto;
+}
+
+.wrap_row > .size_wide {
+	flex: 1 1 16rem;
+	width: auto;
+}
+
 form {
 	display: flex;
 	flex-direction: column;

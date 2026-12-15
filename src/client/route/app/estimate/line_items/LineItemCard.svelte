@@ -32,8 +32,8 @@
 
 <WindowCard title={line_item.record.form_values.title} on_title_click={open_line_item}>
 	<div class="body">
-		<div class="title_and_optional">
-			<label>
+		<div class="wrap_row">
+			<label class="size_wide">
 				Title
 				<input
 					type="text"
@@ -84,13 +84,6 @@
 		flex-direction: column;
 		gap: var(--gap_unit);
 	}
-	.title_and_optional {
-		display: grid;
-		grid-template-columns: minmax(0, var(--wide_input)) max-content;
-		align-items: end;
-		gap: var(--gap_unit);
-		width: 100%;
-	}
 
 	.optional {
 		display: flex;
@@ -102,7 +95,7 @@
 	.work_items {
 		display: flex;
 		flex-direction: column;
-		gap: var(--gap_half);
+		gap: var(--gap_unit);
 		width: 100%;
 	}
 

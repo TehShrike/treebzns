@@ -251,7 +251,8 @@ label:has(input:disabled) {
 }
 
 fieldset {
-	border-image: url("./98-icon/groupbox-border.svg") 2;
+	border: 3px solid transparent;
+	border-image: url("./98-icon/groupbox-border.svg") 3;
 	padding: calc(2 * var(--border-width) + var(--element-spacing));
 	padding-block-start: var(--element-spacing);
 	margin: 0;
@@ -267,7 +268,8 @@ legend {
 hr {
 	margin: 0;
 	border: 1px solid;
-	border-color: var(--button-shadow) var(--button-highlight) var(--button-highlight) var(--button-shadow);
+	border-color: var(--button-shadow) var(--button-face) var(--button-face) var(--button-shadow);
+	box-shadow: 1px 1px 0 var(--button-highlight);
 }
 
 .field-row {
@@ -420,6 +422,7 @@ textarea {
 	box-shadow: var(--border-field);
 	background-color: var(--button-highlight);
 	box-sizing: border-box;
+	min-width: 0;
 	-webkit-appearance: none;
 	-moz-appearance: none;
 	appearance: none;

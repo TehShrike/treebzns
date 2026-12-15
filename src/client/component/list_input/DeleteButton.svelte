@@ -1,4 +1,6 @@
 <script lang="ts">
+	import TrashCanIcon from '#component/icon/TrashCanIcon.svelte'
+
 	const { onclick, disabled = false, label = `Delete`, title }: {
 		onclick: () => void
 		disabled?: boolean
@@ -7,10 +9,13 @@
 	} = $props()
 </script>
 
-<button type="button" aria-label={label} {title} {onclick} {disabled}>❌</button>
+<button type="button" aria-label={label} {title} {onclick} {disabled}><TrashCanIcon /></button>
 
 <style>
 	button {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
 		min-width: 0;
 		min-height: 0;
 		border: none;
@@ -18,7 +23,7 @@
 		background: transparent;
 		color: inherit;
 		text-shadow: none;
-		font-size: 0.75em;
+		font-size: 1.25em;
 		line-height: inherit;
 		cursor: pointer;
 	}

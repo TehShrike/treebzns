@@ -28,7 +28,7 @@
 </script>
 
 <div class="work_item">
-	<div class="type_and_product">
+	<div class="wrap_row type_row">
 		<label>
 			{#if !work_item.is_empty}Type{/if}
 			<select
@@ -48,18 +48,6 @@
 			</select>
 		</label>
 		{#if !work_item.is_empty}
-			<label>
-				Product
-				<input
-					type="text"
-					maxlength="200"
-					autocomplete="off"
-					placeholder={work_type?.name}
-					data-1p-ignore
-					data-style-as-unsaved={first_time_estimating || work_item.record.value_needs_to_be_saved(`product`)}
-					bind:value={work_item.record.form_values.product}
-				>
-			</label>
 			<DeleteButton
 				label="Remove work item"
 				disabled={is_in_use}
@@ -70,6 +58,18 @@
 	</div>
 
 	{#if !work_item.is_empty}
+		<label class="size_medium">
+			Product
+			<input
+				type="text"
+				maxlength="200"
+				autocomplete="off"
+				placeholder={work_type?.name}
+				data-1p-ignore
+				data-style-as-unsaved={first_time_estimating || work_item.record.value_needs_to_be_saved(`product`)}
+				bind:value={work_item.record.form_values.product}
+			>
+		</label>
 		{#if equipment.length > 0}
 			<div class="scroller">
 				{#each equipment as row (row.equipment_id)}
@@ -102,7 +102,7 @@
 			bind:value={work_item.record.form_values.work_details}
 		/>
 
-		<div class="calculation">
+		<div class="wrap_row">
 			<label class="crew">
 				Crew
 				<IntegerInput
@@ -112,7 +112,7 @@
 					bind:value={work_item.record.form_values.estimated_crew_size}
 				/>
 			</label>
-			<label class="hours">
+			<label class="size_short">
 				Hours
 				<NumberInput
 					nullable={true}
@@ -123,7 +123,7 @@
 				/>
 			</label>
 			<span class="formula">× {work_item.estimate_hourly_rate === null ? `?` : `$${work_item.estimate_hourly_rate.toString()}`} per hour =</span>
-			<label class="price">
+			<label class="size_short">
 				Price
 				<NumberInput
 					decimal_places={2}
@@ -143,13 +143,8 @@
 		min-width: 0;
 	}
 
-	.type_and_product {
-		display: grid;
-		grid-template-columns: minmax(0, max-content) minmax(0, 1fr) auto;
-		align-items: end;
-		gap: var(--gap_half);
-		width: 100%;
-		max-width: var(--wide_input);
+	.type_row {
+		justify-content: space-between;
 	}
 
 	.scroller {
@@ -168,21 +163,8 @@
 		color: var(--text_color_light);
 	}
 
-	.calculation {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: flex-end;
-		gap: var(--gap_half);
-		width: 100%;
-		max-width: var(--wide_input);
-	}
-
 	.crew {
 		width: 4rem;
-	}
-
-	.hours {
-		width: 5rem;
 	}
 
 	.formula {
@@ -190,9 +172,5 @@
 		align-items: center;
 		min-height: var(--input-height);
 		white-space: nowrap;
-	}
-
-	.price {
-		width: 7rem;
 	}
 </style>
