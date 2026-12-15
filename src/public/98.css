@@ -134,6 +134,10 @@ button,
 .link-button,
 input[type="submit"],
 input[type="reset"] {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: var(--grouped-element-spacing);
 	box-sizing: border-box;
 	border: none;
 	color: var(--text-color);
@@ -147,7 +151,6 @@ input[type="reset"] {
 	padding: calc(6px + var(--press)) calc(16px - var(--press)) calc(6px - var(--press)) calc(16px + var(--press));
 
 	&:is(a) {
-		display: inline-block;
 		text-decoration: none;
 		text-align: center;
 		cursor: default;
@@ -187,6 +190,10 @@ input[type="reset"] {
 
 	&:disabled {
 		text-shadow: 1px 1px 0 var(--button-highlight);
+	}
+
+	&:not(:disabled) > svg {
+		color: var(--button_enabled_icon_color, currentColor);
 	}
 }
 
