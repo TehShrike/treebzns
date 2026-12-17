@@ -1,10 +1,13 @@
-import { every, for_each, some } from '#shared/array.ts'
+import { untrack } from 'svelte'
+import { every, filter, filter_map, for_each, some } from '#shared/array.ts'
 import assert from '#shared/assert.ts'
 import type { EqualityCheck } from '#shared/equality_check.ts'
 import { object_filter, with_key } from '#shared/object.ts'
 import object_keys from '#shared/object_keys.ts'
 import { pick } from '#shared/pick.ts'
 import type { PendingAdd, PendingChange } from './pending_save.ts'
+
+type CalculatedProperty<VALUES extends object, K extends keyof VALUES> = (form_values: Readonly<VALUES>) => VALUES[K]
 
 export type DbValues<VALUES, ID_KEY extends string> = VALUES & { [K in ID_KEY]: bigint }
 
@@ -15,6 +18,27 @@ export type SavedValues<VALUES, ID_KEY extends string> = { [K in ID_KEY]: bigint
 let record_count = 0
 
 const strictly_equal = <T>(a: T, b: T) => a === b
+
+const make_calculated_property = <VALUE>({ values_equal, calculate }: {
+	values_equal: EqualityCheck<VALUE>
+	calculate: () => VALUE
+}) => {
+	let manual = $state.raw<{ value: VALUE } | null>(null)
+	const calculated_value = $derived(calculate())
+	const current = $derived(manual === null ? calculated_value : manual.value)
+
+	return {
+		get: () => current,
+		set: (value: VALUE) => {
+			if (!values_equal(value, untrack(() => current))) {
+				manual = { value }
+			}
+		},
+		reset: (value: VALUE) => {
+			manual = values_equal(value, untrack(() => calculated_value)) ? null : { value }
+		},
+	}
+}
 
 const start_add = <VALUES extends object, ID_KEY extends string>({
 	id_key,
@@ -66,11 +90,13 @@ const tracked_record = <VALUES extends object, ID_KEY extends string>({
 	id_key,
 	values_in_db: initial_values_in_db = null,
 	equality_checks = {},
+	calculated = {},
 }: {
 	default_values: VALUES
 	id_key: ID_KEY
 	values_in_db?: DbValues<VALUES, ID_KEY> | null
 	equality_checks?: { [K in keyof VALUES]?: EqualityCheck<VALUES[K]> }
+	calculated?: { [K in keyof VALUES]?: CalculatedProperty<VALUES, K> }
 }) => {
 	const keys: (keyof VALUES)[] = object_keys(default_values)
 	const copy_values = (source: VALUES): VALUES => pick(source, keys)
@@ -83,7 +109,44 @@ const tracked_record = <VALUES extends object, ID_KEY extends string>({
 	const identifier = `record_${record_count++}`
 
 	let values_in_db = $state.raw<DbValues<VALUES, ID_KEY> | null>(initial_values_in_db)
-	let form_values = $state<VALUES>(copy_values(initial_values_in_db ?? default_values))
+	const initial_form_values = copy_values(initial_values_in_db ?? default_values)
+	const non_calculated_keys = filter(keys, key => calculated[key] === undefined)
+	const non_calculated_values = $state(pick(initial_form_values, non_calculated_keys))
+
+	const form_values = copy_values(initial_form_values)
+	for_each(non_calculated_keys, key => {
+		Object.defineProperty(form_values, key, {
+			enumerable: true,
+			get: () => non_calculated_values[key],
+			set: (value: VALUES[typeof key]) => { non_calculated_values[key] = value },
+		})
+	})
+
+	const calculated_properties = filter_map(keys, key => {
+		const calculate = calculated[key]
+		return calculate === undefined
+			? null
+			: {
+				key,
+				property: make_calculated_property({
+					values_equal: (a, b) => values_equal(key, a, b),
+					calculate: () => calculate(form_values),
+				}),
+			}
+	})
+	for_each(calculated_properties, ({ key, property }) => {
+		Object.defineProperty(form_values, key, {
+			enumerable: true,
+			get: property.get,
+			set: property.set,
+		})
+	})
+
+	const reset_calculated_properties = (source: VALUES) => {
+		for_each(calculated_properties, ({ key, property }) => { property.reset(source[key]) })
+	}
+	reset_calculated_properties(initial_form_values)
+
 	let saving = false
 
 	const db_id = $derived(saved_in_database(values_in_db) ? values_in_db[id_key] : null)
@@ -108,10 +171,15 @@ const tracked_record = <VALUES extends object, ID_KEY extends string>({
 			: start_add({ id_key, form_values, commit, discard })
 	}
 
+	const assign_form_values = (source: VALUES) => {
+		for_each(non_calculated_keys, key => { non_calculated_values[key] = source[key] })
+		reset_calculated_properties(source)
+	}
+
 	const clear = () => {
 		assert(!saving, `a record is cleared only while no save is running`)
 		values_in_db = null
-		form_values = copy_values(default_values)
+		assign_form_values(default_values)
 	}
 
 	return {
@@ -127,13 +195,13 @@ const tracked_record = <VALUES extends object, ID_KEY extends string>({
 		set_values: (values: DbValues<VALUES, ID_KEY>) => {
 			assert(!saving, `a record takes new values only while no save is running`)
 			values_in_db = values
-			for_each(keys, key => { form_values[key] = values[key] })
+			assign_form_values(values)
 		},
 		clear,
 		revert: () => {
 			assert(!saving, `a record reverts only while no save is running`)
 			if (saved_in_database(values_in_db)) {
-				form_values = copy_values(values_in_db)
+				assign_form_values(values_in_db)
 			} else {
 				clear()
 			}

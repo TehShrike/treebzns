@@ -127,8 +127,8 @@
 				Price
 				<NumberInput
 					decimal_places={2}
-					value_needs_to_be_saved={first_time_estimating || work_item.price_needs_to_be_saved}
-					bind:value={work_item.price}
+					value_needs_to_be_saved={first_time_estimating || work_item.record.value_needs_to_be_saved(`price`)}
+					bind:value={work_item.record.form_values.price}
 				/>
 			</label>
 		</div>

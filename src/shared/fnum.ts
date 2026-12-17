@@ -7,6 +7,8 @@ const number = withDefaultRoundingStrategy(round)
 
 export default number
 
+export const fnums_equal = (a: FinancialNumber, b: FinancialNumber): boolean => a.equal(b)
+
 export const nullable_fnums_equal = (a: FinancialNumber | null, b: FinancialNumber | null): boolean => a === null || b === null ? a === b : a.equal(b)
 
 export const greatest_of = (...numbers: readonly [FinancialNumber, ...FinancialNumber[]]): FinancialNumber => {

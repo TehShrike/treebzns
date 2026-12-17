@@ -1,4 +1,3 @@
-import { untrack } from 'svelte'
 import tracked_record, { type DbValues } from '#lib/tracked_record.svelte.ts'
 import tracked_record_array from '#lib/tracked_record_array.ts'
 import type { PendingSave } from '#lib/pending_save.ts'
@@ -8,7 +7,7 @@ import { filter, find, map } from '#shared/array.ts'
 import object_keys from '#shared/object_keys.ts'
 import { pick } from '#shared/pick.ts'
 import default_values from '#shared/treebzns_db/default_values.ts'
-import { nullable_fnums_equal, type FinancialNumber } from '#shared/fnum.ts'
+import { fnums_equal, nullable_fnums_equal } from '#shared/fnum.ts'
 import { calculate_estimate_hourly_rate, calculate_work_item_price } from '#shared/estimate/line_item_price.ts'
 import type {
 	AddedEstimateLineItemWorkItem,
@@ -40,9 +39,7 @@ export const make_hourly_rates = ({ work_types, equipment }: {
 
 export type HourlyRates = ReturnType<typeof make_hourly_rates>
 
-type EstimateLineItemWorkItemValuesWithoutPrice = Omit<EstimateLineItemWorkItemValues, 'price'>
-
-const { price: default_price, ...record_default_values } = pick(
+const record_default_values = pick(
 	default_values.project_line_item_work_item,
 	[`work_type_id`, `product`, `work_details`, `estimated_crew_size`, `estimated_hours`, `price`],
 )
@@ -59,20 +56,11 @@ const make_work_item = ({ values_in_db, hourly_rates }: {
 	values_in_db: LoadedLineItemWorkItem | null
 	hourly_rates: HourlyRates
 }) => {
-	const record = tracked_record<EstimateLineItemWorkItemValuesWithoutPrice, 'project_line_item_work_item_id'>({
-		default_values: record_default_values,
-		id_key: `project_line_item_work_item_id`,
-		values_in_db: values_in_db === null ? null : pick(values_in_db, [`project_line_item_work_item_id`, ...object_keys(record_default_values)]),
-		equality_checks: { estimated_hours: nullable_fnums_equal },
-	})
-	const loaded_price = values_in_db === null ? null : values_in_db.price
 	let equipment = $state.raw<WorkItemEquipment[]>(values_in_db === null ? [] : map(values_in_db.equipment, row => make_equipment(row.equipment_id, row)))
 	const equipment_records = tracked_record_array({ records: () => equipment })
-	let price_in_db = $state.raw(loaded_price)
 
-	const estimate_hourly_rate = $derived.by(() => {
-		const { estimated_crew_size, work_type_id } = record.form_values
-		return estimated_crew_size === null || work_type_id === null
+	const calculate_hourly_rate = ({ estimated_crew_size, work_type_id }: Pick<EstimateLineItemWorkItemValues, 'estimated_crew_size' | 'work_type_id'>) =>
+		estimated_crew_size === null || work_type_id === null
 			? null
 			: calculate_estimate_hourly_rate({
 				crew_size: estimated_crew_size,
@@ -82,21 +70,28 @@ const make_work_item = ({ values_in_db, hourly_rates }: {
 					count: row.form_values.count,
 				})),
 			})
+
+	const record = tracked_record<EstimateLineItemWorkItemValues, 'project_line_item_work_item_id'>({
+		default_values: record_default_values,
+		id_key: `project_line_item_work_item_id`,
+		values_in_db: values_in_db === null ? null : pick(values_in_db, [`project_line_item_work_item_id`, ...object_keys(record_default_values)]),
+		equality_checks: {
+			estimated_hours: nullable_fnums_equal,
+			price: fnums_equal,
+		},
+		calculated: {
+			price: form_values => {
+				const estimate_hourly_rate = calculate_hourly_rate(form_values)
+				return form_values.estimated_hours === null || estimate_hourly_rate === null
+					? record_default_values.price
+					: calculate_work_item_price({ estimated_hours: form_values.estimated_hours, estimate_hourly_rate })
+			},
+		},
 	})
 
-	const calculated_price = $derived.by(() => {
-		const { estimated_hours } = record.form_values
-		return estimated_hours === null || estimate_hourly_rate === null
-			? null
-			: calculate_work_item_price({ estimated_hours, estimate_hourly_rate })
-	})
-
-	let price = $derived(calculated_price ?? untrack(() => price_in_db ?? default_price))
-	price = loaded_price ?? default_price
-
-	const price_needs_to_be_saved = $derived(price_in_db === null || !price.equal(price_in_db))
-	const needs_to_be_saved = $derived(record.needs_to_be_saved || equipment_records.needs_to_be_saved || price_needs_to_be_saved)
-	const is_empty = $derived(record.is_empty && equipment.length === 0 && price.equal(default_price))
+	const estimate_hourly_rate = $derived(calculate_hourly_rate(record.form_values))
+	const needs_to_be_saved = $derived(record.needs_to_be_saved || equipment_records.needs_to_be_saved)
+	const is_empty = $derived(record.is_empty && equipment.length === 0)
 	const missing_work_type = $derived(record.form_values.work_type_id === null && (record.saved_in_database ? needs_to_be_saved : !is_empty))
 
 	const add_equipment = (equipment_id: bigint) => {
@@ -119,10 +114,6 @@ const make_work_item = ({ values_in_db, hourly_rates }: {
 	const start_save = (): PendingSave<AddedEstimateLineItemWorkItem, ChangedEstimateLineItemWorkItem, AddedEstimateLineItemWorkItemResult, ChangedEstimateLineItemWorkItemResult> => {
 		const record_save = record.start_save()
 		const equipment_save = equipment_records.start_save()
-		const saved_price = price
-		const commit_price = () => {
-			price_in_db = saved_price
-		}
 		const discard = () => {
 			record_save.discard()
 			equipment_save.discard()
@@ -135,11 +126,10 @@ const make_work_item = ({ values_in_db, hourly_rates }: {
 			)
 			return {
 				adding: true,
-				values: { ...record_save.values, price: saved_price, equipment: equipment_save.added },
+				values: { ...record_save.values, equipment: equipment_save.added },
 				commit: ({ project_line_item_work_item_id, project_line_item_work_item_equipment_ids }) => {
 					record_save.commit(project_line_item_work_item_id)
 					equipment_save.commit({ added: project_line_item_work_item_equipment_ids })
-					commit_price()
 				},
 				discard,
 			}
@@ -149,7 +139,6 @@ const make_work_item = ({ values_in_db, hourly_rates }: {
 			adding: false,
 			values: {
 				...record_save.values,
-				...(price_needs_to_be_saved ? { price: saved_price } : {}),
 				added_equipment: equipment_save.added,
 				changed_equipment: equipment_save.changed,
 				removed_project_line_item_work_item_equipment_ids: equipment_save.removed_ids,
@@ -157,7 +146,6 @@ const make_work_item = ({ values_in_db, hourly_rates }: {
 			commit: ({ added_project_line_item_work_item_equipment_ids }) => {
 				record_save.commit()
 				equipment_save.commit({ added: added_project_line_item_work_item_equipment_ids })
-				commit_price()
 			},
 			discard,
 		}
@@ -174,9 +162,7 @@ const make_work_item = ({ values_in_db, hourly_rates }: {
 		get has_work_type() { return record.form_values.work_type_id !== null },
 		get missing_work_type() { return missing_work_type },
 		get estimate_hourly_rate() { return estimate_hourly_rate },
-		get price() { return price },
-		set price(value: FinancialNumber) { price = value },
-		get price_needs_to_be_saved() { return price_needs_to_be_saved },
+		get price() { return record.form_values.price },
 		add_equipment,
 		remove_equipment,
 		start_save,
