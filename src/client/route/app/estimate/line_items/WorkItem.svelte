@@ -32,7 +32,6 @@
 		<label>
 			Type
 			<select
-				required={work_item.missing_work_type}
 				aria-label={work_item.is_empty ? `New work item` : undefined}
 				data-style-as-unsaved={first_time_estimating || work_item.record.value_needs_to_be_saved(`work_type_id`)}
 				bind:value={work_item.record.form_values.work_type_id}
@@ -57,7 +56,7 @@
 		{/if}
 	</div>
 
-	{#if !work_item.is_empty}
+	{#if work_item.has_work_type}
 		<label class="size_medium">
 			Product
 			<input

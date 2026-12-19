@@ -40,10 +40,9 @@ const make_estimate_form = ({ project: loaded_project, line_items: loaded_line_i
 	})
 
 	const needs_to_be_saved = $derived(project.needs_to_be_saved || line_item_records.needs_to_be_saved)
-	const work_items_have_work_types = $derived(every(line_items, line_item => line_item.work_items_have_work_types))
 
 	const start_save = () => {
-		assert(work_items_have_work_types, `every work item to save has a work type`)
+		assert(every(line_items, line_item => line_item.work_items_have_work_types), `every work item to save has a work type`)
 
 		const project_save = project.start_save()
 		assert(!project_save.adding, `the project is in the database`)
@@ -91,7 +90,6 @@ const make_estimate_form = ({ project: loaded_project, line_items: loaded_line_i
 		project,
 		get line_items() { return line_items },
 		get needs_to_be_saved() { return needs_to_be_saved },
-		get work_items_have_work_types() { return work_items_have_work_types },
 		start_save,
 		add_line_item,
 	}

@@ -112,13 +112,7 @@
 	const saver = form_saver({ form, send: values => server.update_estimate(values) })
 	const save_queue = make_save_queue(saver.save_if_appropriate)
 
-	const autosave = () => {
-		if (form.work_items_have_work_types) {
-			save_queue.autosave()
-		}
-	}
-
-	autosave_timer({ seconds: 5, autosave })
+	autosave_timer({ seconds: 5, autosave: save_queue.autosave })
 
 	const on_submit = (event: SubmitEvent) => {
 		event.preventDefault()
