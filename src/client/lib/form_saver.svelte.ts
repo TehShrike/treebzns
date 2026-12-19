@@ -8,7 +8,6 @@ const form_saver = <VALUES, RESULT>({ form, send }: {
 	let saving = $state(false)
 
 	const save = async () => {
-		save_error_message = null
 		saving = true
 		try {
 			const pending = form.start_save()
@@ -17,6 +16,7 @@ const form_saver = <VALUES, RESULT>({ form, send }: {
 				throw err
 			})
 			pending.commit(result)
+			save_error_message = null
 		} catch (err) {
 			save_error_message = error_message(err)
 			throw new Error(save_error_message, { cause: err })

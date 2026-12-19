@@ -8,6 +8,8 @@
 	import make_estimate_form from './estimate_form.svelte.ts'
 	import { loaded_line_item, type LineItemForm } from '../line_item_form.svelte.ts'
 	import form_saver from '#lib/form_saver.svelte.ts'
+	import make_save_queue from '#lib/save_queue.ts'
+	import autosave_timer from '#lib/autosave_timer.svelte.ts'
 	import { validate_estimate_params } from '../estimate_params.ts'
 	import { select_project_with_line_items } from '#lib/generic_queries/project.ts'
 	import { select_work_types } from '#lib/generic_queries/work_type.ts'
@@ -108,30 +110,48 @@
 	}))))
 
 	const saver = form_saver({ form, send: values => server.update_estimate(values) })
+	const save_queue = make_save_queue(saver.save_if_appropriate)
+
+	const autosave = () => {
+		if (form.work_items_have_work_types) {
+			save_queue.autosave()
+		}
+	}
+
+	autosave_timer({ seconds: 5, autosave })
+
+	const on_submit = (event: SubmitEvent) => {
+		event.preventDefault()
+		void save_queue.save()
+	}
 
 	const go_back_to_leads = () => { asr.go(`app.menu.leads_to_estimate`) }
 
-	const save_and_close = () => saver.save_if_appropriate().then(go_back_to_leads)
+	const save_and_close = () => save_queue.save().then(go_back_to_leads)
 
 	const save_as_next_project_document = () => {
 		assert(next_project_document, `the save as button shows only when there is a next project document`)
+		const { project_document_id } = form.project.form_values
 		form.project.form_values.project_document_id = next_project_document.project_document_id
-		return save_and_close()
+		return save_queue.save().then(go_back_to_leads, (err: unknown) => {
+			form.project.form_values.project_document_id = project_document_id
+			throw err
+		})
 	}
 
-	const open_line_item = (line_item: LineItemForm) => saver.save_if_appropriate().then(() => {
+	const open_line_item = (line_item: LineItemForm) => save_queue.save().then(() => {
 		const project_line_item_id = line_item.db_id
 		assert(project_line_item_id !== null, `a line item is in the database after the form saves`)
 		asr.go(`app.estimate.line_item_edit`, { project_id, project_line_item_id })
 	})
 
-	const open_photo = (line_item: LineItemForm, project_image_id: bigint) => saver.save_if_appropriate().then(() => {
+	const open_photo = (line_item: LineItemForm, project_image_id: bigint) => save_queue.save().then(() => {
 		const project_line_item_id = line_item.db_id
 		assert(project_line_item_id !== null, `a line item with photos is in the database`)
 		asr.go(`app.estimate.mark_up_photo`,{ project_id, project_line_item_id, project_image_id })
 	})
 
-	const add_photo = (line_item: LineItemForm) => saver.save_if_appropriate().then(() => {
+	const add_photo = (line_item: LineItemForm) => save_queue.save().then(() => {
 		const project_line_item_id = line_item.db_id
 		assert(project_line_item_id !== null, `a line item is in the database after the form saves`)
 		asr.go(`app.estimate.line_item_camera`, { project_id, project_line_item_id })
@@ -148,7 +168,7 @@
 <FixedVerticalLayout>
 	{#snippet top()}
 		<div class="flex_column" style="gap: var(--gap_half)">
-			<button type="button" class="default" disabled={saver.saving} onclick={save_and_close}>
+			<button type="button" class="default" onclick={save_and_close}>
 				{#if form.needs_to_be_saved}
 					Save and close
 				{:else}
@@ -159,7 +179,7 @@
 		</div>
 	{/snippet}
 
-	<form class="estimate" onsubmit={saver.on_submit}>
+	<form class="estimate" onsubmit={on_submit}>
 		<header class="flex_column" style="gap: var(--gap_half)">
 			<h1>Estimate for {client.name}</h1>
 			<div class="lead_details">
@@ -194,12 +214,12 @@
 		</div>
 		<div class="flex_row bottom_total">
 			{#if next_project_document !== null}
-				<button type="button" disabled={saver.saving} onclick={save_as_next_project_document}>Save as {next_project_document.name}</button>
+				<button type="button" onclick={save_as_next_project_document}>Save as {next_project_document.name}</button>
 			{/if}
 			{@render total()}
 		</div>
 		<div class="flex_row" style="justify-content: flex-end">
-			<button type="submit" class=default disabled={saver.saving || !form.needs_to_be_saved}>Save</button>
+			<button type="submit" class=default disabled={!form.needs_to_be_saved}>Save</button>
 		</div>
 	</form>
 </FixedVerticalLayout>
