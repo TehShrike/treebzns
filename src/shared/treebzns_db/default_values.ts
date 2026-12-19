@@ -91,7 +91,6 @@ export const project_line_item = {
 } as const satisfies Partial<DbProjectLineItem>
 
 export const project_line_item_work_item = {
-	work_type_id: null,
 	product: ``,
 	work_details: ``,
 	estimated_crew_size: null,

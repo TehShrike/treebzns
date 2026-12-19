@@ -108,11 +108,11 @@ test('save_queue: an explicit save queues again after the queued save starts', a
 	await third_saved
 })
 
-test('save_queue: an explicit save queues behind an autosave in flight', async () => {
+test('save_queue: an explicit save queues behind a save_if_not_already_saving save in flight', async () => {
 	const { started_saves, started_save, run_save } = make_started_saves()
 	const save_queue = make_save_queue(run_save)
 
-	save_queue.autosave()
+	save_queue.save_if_not_already_saving()
 	await settle()
 	const saved = save_queue.save()
 	await settle()
@@ -126,36 +126,36 @@ test('save_queue: an explicit save queues behind an autosave in flight', async (
 	await saved
 })
 
-test('save_queue: an autosave runs when no save is in flight', async () => {
+test('save_queue: save_if_not_already_saving starts a save when no save is in flight', async () => {
 	const { started_saves, started_save, run_save } = make_started_saves()
 	const save_queue = make_save_queue(run_save)
 
-	save_queue.autosave()
+	save_queue.save_if_not_already_saving()
 	await settle()
 	assert.equal(started_saves.length, 1)
 
 	started_save(0).resolve()
 	await settle()
-	save_queue.autosave()
+	save_queue.save_if_not_already_saving()
 	await settle()
-	assert.equal(started_saves.length, 2, `an autosave runs again after the last save finishes`)
+	assert.equal(started_saves.length, 2, `save_if_not_already_saving starts a save again after the last save finishes`)
 })
 
-test('save_queue: an autosave does not run while a save is in flight or queued', async () => {
+test('save_queue: save_if_not_already_saving starts no save while a save is in flight or queued', async () => {
 	const { started_saves, started_save, run_save } = make_started_saves()
 	const save_queue = make_save_queue(run_save)
 
 	const first_saved = save_queue.save()
-	save_queue.autosave()
+	save_queue.save_if_not_already_saving()
 	await settle()
-	save_queue.autosave()
+	save_queue.save_if_not_already_saving()
 	const second_saved = save_queue.save()
-	save_queue.autosave()
+	save_queue.save_if_not_already_saving()
 
 	started_save(0).resolve()
 	await first_saved
 	await settle()
-	save_queue.autosave()
+	save_queue.save_if_not_already_saving()
 	started_save(1).resolve()
 	await second_saved
 	await settle()
@@ -180,16 +180,16 @@ test('save_queue: an explicit save runs after the save before it fails', async (
 	await second_saved
 })
 
-test('save_queue: a failed autosave leaves the queue ready for the next save', async () => {
+test('save_queue: a failed save_if_not_already_saving save leaves the queue ready for the next save', async () => {
 	const { started_saves, started_save, run_save } = make_started_saves()
 	const save_queue = make_save_queue(run_save)
 
-	save_queue.autosave()
+	save_queue.save_if_not_already_saving()
 	await settle()
-	started_save(0).reject(new Error(`autosave failed`))
+	started_save(0).reject(new Error(`save failed`))
 	await settle()
 
-	save_queue.autosave()
+	save_queue.save_if_not_already_saving()
 	await settle()
 	assert.equal(started_saves.length, 2)
 

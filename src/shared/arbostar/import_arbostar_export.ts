@@ -141,6 +141,7 @@ const import_arbostar_export = async ({
 		context: context_with_employees,
 		line_items: data.line_items,
 		project_id_by_arbostar_lead_id: imported_projects.project_id_by_arbostar_lead_id,
+		log,
 	}))
 	await delete_objects(s3, imported_line_items.deleted_object_keys)
 	const images_promise = import_images({

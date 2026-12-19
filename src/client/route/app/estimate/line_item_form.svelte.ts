@@ -1,9 +1,8 @@
 import tracked_record, { type DbValues } from '#lib/tracked_record.svelte.ts'
 import tracked_record_array from '#lib/tracked_record_array.ts'
 import type { PendingSave } from '#lib/pending_save.ts'
-import editable_rows from '#component/list_input/editable_rows.svelte.ts'
 import assert from '#shared/assert.ts'
-import { for_each, map, some, zip_with } from '#shared/array.ts'
+import { filter, for_each, map, zip_with } from '#shared/array.ts'
 import object_keys from '#shared/object_keys.ts'
 import { pick } from '#shared/pick.ts'
 import type { FinancialNumber } from '#shared/fnum.ts'
@@ -16,7 +15,7 @@ import type {
 	EstimateLineItemValues,
 	EstimateLineItemWorkItemValues,
 } from '#shared/type/estimate.ts'
-import make_work_item, { type HourlyRates, type LoadedLineItemWorkItem, type LoadedLineItemWorkItemEquipment } from './work_item_form.svelte.ts'
+import make_work_item, { type HourlyRates, type LoadedLineItemWorkItem, type LoadedLineItemWorkItemEquipment, type WorkItemForm } from './work_item_form.svelte.ts'
 
 export type LoadedLineItem = DbValues<EstimateLineItemValues, 'project_line_item_id'> & Pick<DbProjectLineItem, 'price'> & {
 	images: readonly Pick<DbProjectImage, 'project_image_id' | 'uploaded_at' | 'display_etag' | 'thumbnail_etag'>[]
@@ -49,15 +48,14 @@ const make_line_item = ({ default_values: record_default_values, values_in_db, h
 	})
 	const loaded_work_items = values_in_db === null ? [] : values_in_db.work_items
 
-	const work_item_rows = editable_rows({
-		initial: map(loaded_work_items, work_item => make_work_item({ values_in_db: work_item, hourly_rates })),
-		make_empty_row: () => make_work_item({ values_in_db: null, hourly_rates }),
-		row_is_empty: work_item => work_item.is_empty,
-		row_is_complete: work_item => work_item.has_work_type,
-		get_key: work_item => work_item.stable_record_identifier,
-	})
+	let work_items = $state.raw(map(loaded_work_items, work_item => make_work_item({
+		work_type_id: work_item.work_type_id,
+		values_in_db: work_item,
+		hourly_rates
+	})))
+
 	const work_item_records = tracked_record_array({
-		records: () => work_item_rows.non_empty_rows,
+		records: () => work_items,
 		commit_changed: (changed, results) => {
 			assert(results.length === changed.length, `the server returns one result per changed work item`)
 			for_each(zip_with(changed, results, (save, result) => ({ save, result })), ({ save, result }) => { save.commit(result) })
@@ -67,14 +65,23 @@ const make_line_item = ({ default_values: record_default_values, values_in_db, h
 	let price_in_db = $state.raw(values_in_db === null ? null : values_in_db.price)
 	let work_item_price_total_in_db = $state.raw(total_work_item_price(map(loaded_work_items, work_item => work_item.price)))
 
-	const work_item_prices = $derived(map(work_item_rows.non_empty_rows, work_item => work_item.price))
+	const work_item_prices = $derived(map(work_items, work_item => work_item.price))
 	const price = $derived(price_in_db !== null && total_work_item_price(work_item_prices).equal(work_item_price_total_in_db)
 		? price_in_db
 		: calculate_line_item_price({ work_item_prices, round_to_nearest }))
 
 	const needs_to_be_saved = $derived(record.needs_to_be_saved || work_item_records.needs_to_be_saved)
-	const is_empty = $derived(record.is_empty && work_item_rows.non_empty_rows.length === 0)
-	const work_items_have_work_types = $derived(!some(work_item_rows.rows, work_item => work_item.missing_work_type))
+	const is_empty = $derived(record.is_empty && work_items.length === 0)
+
+	const add_work_item = (work_type_id: bigint) => {
+		const work_item = make_work_item({ work_type_id, values_in_db: null, hourly_rates })
+		work_items = [...work_items, work_item]
+		return work_item
+	}
+
+	const remove_work_item = (work_item: WorkItemForm) => {
+		work_items = filter(work_items, other => other !== work_item)
+	}
 
 	const start_save = (): PendingSave<AddedEstimateLineItem, ChangedEstimateLineItem, AddedEstimateLineItemResult, ChangedEstimateLineItemResult> => {
 		const record_save = record.start_save()
@@ -126,13 +133,14 @@ const make_line_item = ({ default_values: record_default_values, values_in_db, h
 	return {
 		images: values_in_db === null ? [] : values_in_db.images,
 		record,
-		work_item_rows,
+		get work_items(): readonly WorkItemForm[] { return work_items },
 		stable_record_identifier: record.stable_record_identifier,
 		get db_id() { return record.db_id },
 		get needs_to_be_saved() { return needs_to_be_saved },
 		get is_empty() { return is_empty },
-		get work_items_have_work_types() { return work_items_have_work_types },
 		get price() { return price },
+		add_work_item,
+		remove_work_item,
 		start_save,
 	}
 }

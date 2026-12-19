@@ -39,9 +39,9 @@ export const make_hourly_rates = ({ work_types, equipment }: {
 
 export type HourlyRates = ReturnType<typeof make_hourly_rates>
 
-const record_default_values = pick(
+const default_values_for_every_work_type = pick(
 	default_values.project_line_item_work_item,
-	[`work_type_id`, `product`, `work_details`, `estimated_crew_size`, `estimated_hours`, `price`],
+	[`product`, `work_details`, `estimated_crew_size`, `estimated_hours`, `price`],
 )
 
 const make_equipment = (equipment_id: bigint, values_in_db: LoadedLineItemWorkItemEquipment | null = null) => tracked_record<EstimateLineItemWorkItemEquipmentValues, 'project_line_item_work_item_equipment_id'>({
@@ -52,15 +52,18 @@ const make_equipment = (equipment_id: bigint, values_in_db: LoadedLineItemWorkIt
 
 export type WorkItemEquipment = ReturnType<typeof make_equipment>
 
-const make_work_item = ({ values_in_db, hourly_rates }: {
+const make_work_item = ({ work_type_id, values_in_db, hourly_rates }: {
+	work_type_id: bigint
 	values_in_db: LoadedLineItemWorkItem | null
 	hourly_rates: HourlyRates
 }) => {
+	const record_default_values: EstimateLineItemWorkItemValues = { work_type_id, ...default_values_for_every_work_type }
+
 	let equipment = $state.raw<WorkItemEquipment[]>(values_in_db === null ? [] : map(values_in_db.equipment, row => make_equipment(row.equipment_id, row)))
 	const equipment_records = tracked_record_array({ records: () => equipment })
 
 	const calculate_hourly_rate = ({ estimated_crew_size, work_type_id }: Pick<EstimateLineItemWorkItemValues, 'estimated_crew_size' | 'work_type_id'>) =>
-		estimated_crew_size === null || work_type_id === null
+		estimated_crew_size === null
 			? null
 			: calculate_estimate_hourly_rate({
 				crew_size: estimated_crew_size,
@@ -91,8 +94,6 @@ const make_work_item = ({ values_in_db, hourly_rates }: {
 
 	const estimate_hourly_rate = $derived(calculate_hourly_rate(record.form_values))
 	const needs_to_be_saved = $derived(record.needs_to_be_saved || equipment_records.needs_to_be_saved)
-	const is_empty = $derived(record.is_empty && equipment.length === 0)
-	const missing_work_type = $derived(record.form_values.work_type_id === null && (record.saved_in_database ? needs_to_be_saved : !is_empty))
 
 	const add_equipment = (equipment_id: bigint) => {
 		const existing = find(equipment, row => row.form_values.equipment_id === equipment_id)
@@ -158,9 +159,6 @@ const make_work_item = ({ values_in_db, hourly_rates }: {
 		get db_id() { return record.db_id },
 		get equipment(): readonly WorkItemEquipment[] { return equipment },
 		get needs_to_be_saved() { return needs_to_be_saved },
-		get is_empty() { return is_empty },
-		get has_work_type() { return record.form_values.work_type_id !== null },
-		get missing_work_type() { return missing_work_type },
 		get estimate_hourly_rate() { return estimate_hourly_rate },
 		get price() { return record.form_values.price },
 		add_equipment,

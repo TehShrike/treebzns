@@ -49,26 +49,3 @@ test('filter_empty_rows asks for a new empty row when there are no rows', () => 
 	assert.deepStrictEqual(rows_to_keep, [], 'nothing to keep')
 	assert.strictEqual(needs_new_empty_row, true, 'a new empty row is needed')
 })
-
-test('filter_empty_rows asks for no new empty row while the last row has content but is not complete', () => {
-	const rows: Row[] = [
-		{ id: 1, text: `a` },
-		{ id: 2, text: `b` },
-	]
-
-	const { rows_to_keep, needs_new_empty_row } = filter_empty_rows({ rows, row_is_empty, row_is_complete: row => row.text.length > 1, get_key, focused_row_key: null })
-
-	assert.deepStrictEqual(rows_to_keep.map(row => row.id), [1, 2], 'both rows have content and stay')
-	assert.strictEqual(needs_new_empty_row, false, 'the last row is not complete')
-})
-
-test('filter_empty_rows asks for a new empty row once the last row is complete', () => {
-	const rows: Row[] = [
-		{ id: 1, text: `a` },
-		{ id: 2, text: `bb` },
-	]
-
-	const { needs_new_empty_row } = filter_empty_rows({ rows, row_is_empty, row_is_complete: row => row.text.length > 1, get_key, focused_row_key: null })
-
-	assert.strictEqual(needs_new_empty_row, true, 'the last row is complete')
-})

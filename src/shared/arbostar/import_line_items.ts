@@ -27,6 +27,7 @@ export type ImportedLineItems = {
 		project_line_items_kept_no_longer_in_export: number
 		skipped_line_items_without_project: number
 		duplicate_line_items_dropped: number
+		line_items_without_service_name: number
 	}
 }
 
@@ -38,6 +39,9 @@ const data_score = (item: ArbostarLineItem): number =>
 
 const new_work_type_hourly_rate = fnum('100.00')
 const quantity_when_arbostar_has_none = fnum('1.00')
+const work_type_name_when_arbostar_has_none = 'Unknown'
+
+const work_type_name = (item: Pick<ArbostarLineItem, 'service_name'>) => item.service_name?.trim() ?? work_type_name_when_arbostar_has_none
 
 export const line_item_price = (item: Pick<ArbostarLineItem, 'price' | 'quantity'>): FinancialNumber =>
 	(item.price === null ? default_values.project_line_item.price : money(item.price))
@@ -54,8 +58,10 @@ export const line_item_price = (item: Pick<ArbostarLineItem, 'price' | 'quantity
 // would inflate project totals, which derive from line items — but only within projects present
 // in this run, so a lead missing from a (possibly partial) export keeps its lines just like it
 // keeps its project. In-app lines (null arbostar id) are never touched.
-// Each ArboStar line owns one work item. The work item has no ArboStar id, so a re-run finds
-// it through its line item. An estimator split a line item that has more than one work item.
+// Each ArboStar line owns one work item. A work item needs a work type, so a line with no
+// service name gets the work type named Unknown, and the import logs the line. The work item
+// has no ArboStar id, so a re-run finds it through its line item. An estimator split a line
+// item that has more than one work item.
 // The import cannot tell which of those work items the ArboStar values belong to. It leaves
 // all of them and the line item price as they are. The import never writes a discount. The
 // app owns discount_rate and discount_description on the line item and discount on the work
@@ -71,12 +77,14 @@ export const import_line_items = async ({
 	context,
 	line_items,
 	project_id_by_arbostar_lead_id,
+	log,
 }: {
 	connection: Connection
 	write_helper: TenantedWriteHelper
 	context: ArbostarImportContext
 	line_items: ArbostarLineItem[]
 	project_id_by_arbostar_lead_id: Map<number, bigint>
+	log: (message: string) => void
 }): Promise<ImportedLineItems> => {
 	const with_project = filter(line_items, item => project_id_by_arbostar_lead_id.has(item.lead_id))
 	const best_by_line_item_id = new Map<number, ArbostarLineItem>()
@@ -86,13 +94,18 @@ export const import_line_items = async ({
 	}
 	const importable = [...best_by_line_item_id.values()]
 
+	const items_without_service_name = filter(importable, item => item.service_name === null)
+	if (items_without_service_name.length > 0) {
+		log(`ArboStar line items with no service name got the work type "${work_type_name_when_arbostar_has_none}": ${map(items_without_service_name, item => item.line_item_id).join(', ')}`)
+	}
+
 	const work_type_id_by_name = new Map(context.existing.work_type_id_by_name)
 	const normalized_work_type_name_to_new_work_type = new Map<string, { name: string; taxable: boolean }>()
 	for (const item of importable) {
-		if (item.service_name === null) continue
-		const normalized_name = normalize_name(item.service_name)
+		const name = work_type_name(item)
+		const normalized_name = normalize_name(name)
 		if (!work_type_id_by_name.has(normalized_name) && !normalized_work_type_name_to_new_work_type.has(normalized_name)) {
-			normalized_work_type_name_to_new_work_type.set(normalized_name, { name: item.service_name.trim(), taxable: !item.non_taxable })
+			normalized_work_type_name_to_new_work_type.set(normalized_name, { name, taxable: !item.non_taxable })
 		}
 	}
 	const new_work_types = [...normalized_work_type_name_to_new_work_type.entries()]
@@ -117,7 +130,7 @@ export const import_line_items = async ({
 	})
 
 	const work_item_fields = (item: ArbostarLineItem) => ({
-		work_type_id: item.service_name === null ? null : work_type_id_by_name.get(normalize_name(item.service_name))!,
+		work_type_id: work_type_id_by_name.get(normalize_name(work_type_name(item)))!,
 		work_details: join_lines([
 			item.description,
 			item.size === null ? null : `Size: ${item.size}`,
@@ -270,6 +283,7 @@ export const import_line_items = async ({
 			project_line_items_kept_no_longer_in_export: stale.line_items_kept,
 			skipped_line_items_without_project: line_items.length - with_project.length,
 			duplicate_line_items_dropped: with_project.length - importable.length,
+			line_items_without_service_name: items_without_service_name.length,
 		},
 	}
 }

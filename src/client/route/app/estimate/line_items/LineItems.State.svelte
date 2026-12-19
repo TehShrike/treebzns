@@ -9,7 +9,8 @@
 	import { loaded_line_item, type LineItemForm } from '../line_item_form.svelte.ts'
 	import form_saver from '#lib/form_saver.svelte.ts'
 	import make_save_queue from '#lib/save_queue.ts'
-	import autosave_timer from '#lib/autosave_timer.svelte.ts'
+	import on_interval from '#lib/on_interval.svelte.ts'
+	import { AUTOSAVE_MS } from '#lib/constants.ts'
 	import { validate_estimate_params } from '../estimate_params.ts'
 	import { select_project_with_line_items } from '#lib/generic_queries/project.ts'
 	import { select_work_types } from '#lib/generic_queries/work_type.ts'
@@ -106,13 +107,13 @@
 	const estimate = $derived(calculate_estimate(project, map(form.line_items, (line_item, index) => ({
 		...(line_items[index]?.project_line_item ?? default_values.project_line_item),
 		price: line_item.price,
-		work_items: line_item.work_item_rows.non_empty_rows,
+		work_items: line_item.work_items,
 	}))))
 
 	const saver = form_saver({ form, send: values => server.update_estimate(values) })
 	const save_queue = make_save_queue(saver.save_if_appropriate)
 
-	autosave_timer({ seconds: 5, autosave: save_queue.autosave })
+	on_interval(save_queue.save_if_not_already_saving, AUTOSAVE_MS)
 
 	const on_submit = (event: SubmitEvent) => {
 		event.preventDefault()

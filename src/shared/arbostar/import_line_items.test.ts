@@ -65,6 +65,7 @@ const run_import = async ({
 	work_item_ids_on_clock_sessions?: bigint[]
 }) => {
 	const statements: string[] = []
+	const logged: string[] = []
 	let insert_statement_count = 0
 	const connection = {
 		query: (query: string | { sql: string }) => {
@@ -95,10 +96,12 @@ const run_import = async ({
 		} as unknown as ArbostarImportContext,
 		line_items,
 		project_id_by_arbostar_lead_id: new Map([[1, 10n]]),
+		log: message => { logged.push(message) },
 	})
 
 	return {
 		counts,
+		logged,
 		writes_to: (table_name: string) => filter(statements, sql => new RegExp(`^(INSERT INTO|UPDATE|DELETE FROM) \`${table_name}\` `).test(sql)),
 		line_item_deletes: filter(statements, sql => sql.startsWith('DELETE project_line_item,')),
 	}
@@ -119,7 +122,7 @@ test('line_item_price: a missing quantity counts as 1 and a missing price as 0',
 })
 
 test('import_line_items: a new line makes a work type at 100.00 an hour, a line item, and one work item', async () => {
-	const { counts, writes_to } = await run_import({ line_items: [arbostar_line_item()] })
+	const { counts, writes_to, logged } = await run_import({ line_items: [arbostar_line_item()] })
 
 	assert.deepStrictEqual(writes_to('work_type'), [
 		"INSERT INTO `work_type` (`company_id`, `name`, `taxable`, `hourly_rate`) VALUES (7, 'Tree Removal', true, '100.00')",
@@ -133,6 +136,8 @@ test('import_line_items: a new line makes a work type at 100.00 an hour, a line 
 		+ " VALUES (7, 2000, 1000, '', 'Remove the oak', 2, '3.50', NULL, '300.50', NULL, 0, NULL, NULL)",
 	])
 	assert.strictEqual(counts.project_line_item_work_items_inserted, 1)
+	assert.strictEqual(counts.line_items_without_service_name, 0)
+	assert.deepStrictEqual(logged, [])
 })
 
 test('import_line_items: a second run updates the same line item and the same work item and inserts nothing', async () => {
@@ -182,6 +187,35 @@ test('import_line_items: an imported line item with no work item gets one', asyn
 	assert.deepStrictEqual(writes_to('project_line_item_work_item'), [
 		'INSERT INTO `project_line_item_work_item` (`company_id`, `project_line_item_id`, `work_type_id`, `product`, `work_details`, `estimated_crew_size`, `estimated_hours`, `estimate_hourly_rate`, `price`, `discount`, `sort`, `done_at`, `done_by_employee_id`)'
 		+ " VALUES (7, 70, 30, '', 'Remove the oak', 2, '3.50', NULL, '300.50', NULL, 0, NULL, NULL)",
+	])
+})
+
+test('import_line_items: a line with no service name gets the Unknown work type, and the import logs the line', async () => {
+	const { counts, writes_to, logged } = await run_import({ line_items: [arbostar_line_item({ service_name: null })] })
+
+	assert.deepStrictEqual(writes_to('work_type'), [
+		"INSERT INTO `work_type` (`company_id`, `name`, `taxable`, `hourly_rate`) VALUES (7, 'Unknown', true, '100.00')",
+	])
+	assert.deepStrictEqual(writes_to('project_line_item_work_item'), [
+		'INSERT INTO `project_line_item_work_item` (`company_id`, `project_line_item_id`, `work_type_id`, `product`, `work_details`, `estimated_crew_size`, `estimated_hours`, `estimate_hourly_rate`, `price`, `discount`, `sort`, `done_at`, `done_by_employee_id`)'
+		+ " VALUES (7, 2000, 1000, '', 'Remove the oak', 2, '3.50', NULL, '300.50', NULL, 0, NULL, NULL)",
+	])
+	assert.strictEqual(counts.line_items_without_service_name, 1)
+	assert.deepStrictEqual(logged, ['ArboStar line items with no service name got the work type "Unknown": 501'])
+})
+
+test('import_line_items: a line with no service name uses the Unknown work type the company already has', async () => {
+	const { writes_to } = await run_import({
+		line_items: [arbostar_line_item({ service_name: null })],
+		project_line_item_id_by_arbostar_line_item_id: [[501, 70n]],
+		work_type_id_by_name: [['unknown', 31n]],
+		work_item_rows: [[900n, 70n]],
+	})
+
+	assert.deepStrictEqual(writes_to('work_type'), [])
+	assert.deepStrictEqual(writes_to('project_line_item_work_item'), [
+		"UPDATE `project_line_item_work_item` SET `work_type_id` = 31, `work_details` = 'Remove the oak', `estimated_crew_size` = 2, `estimated_hours` = '3.50', `price` = '300.50', `updated_at` = UTC_TIMESTAMP()"
+		+ ' WHERE `project_line_item_work_item_id` = 900 AND `company_id` = 7',
 	])
 })
 

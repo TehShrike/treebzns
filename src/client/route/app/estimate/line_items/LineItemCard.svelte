@@ -17,16 +17,12 @@
 		photos?: Snippet
 	} = $props()
 
-	const work_item_rows = $derived(line_item.work_item_rows)
+	let added_work_item = $state.raw<WorkItemForm | null>(null)
 
-	const on_focusin = (work_item: WorkItemForm) => {
-		work_item_rows.focused_row_key = work_item.stable_record_identifier
-	}
-
-	const on_focusout = (work_item: WorkItemForm) => {
-		if (work_item_rows.focused_row_key === work_item.stable_record_identifier) {
-			work_item_rows.focused_row_key = null
-		}
+	const add_work_item = (event: Event & { currentTarget: HTMLSelectElement }) => {
+		const select = event.currentTarget
+		added_work_item = line_item.add_work_item(BigInt(select.value))
+		select.value = ``
 	}
 </script>
 
@@ -57,21 +53,29 @@
 		{@render photos?.()}
 
 		<div class="work_items">
-			{#each work_item_rows.rows as work_item, index (work_item.stable_record_identifier)}
-				{#if index > 0}
-					<hr>
-				{/if}
-				<div onfocusin={() => on_focusin(work_item)} onfocusout={() => on_focusout(work_item)}>
-					<WorkItem
-						{work_item}
-						{first_time_estimating}
-						{work_types}
-						{equipment}
-						is_in_use={work_item.db_id !== null && work_item_ids_in_use.has(work_item.db_id)}
-						remove={() => work_item_rows.remove(work_item.stable_record_identifier)}
-					/>
-				</div>
+			{#each line_item.work_items as work_item (work_item.stable_record_identifier)}
+				<WorkItem
+					{work_item}
+					{first_time_estimating}
+					{work_types}
+					{equipment}
+					is_in_use={work_item.db_id !== null && work_item_ids_in_use.has(work_item.db_id)}
+					autofocus={work_item === added_work_item}
+					remove={() => line_item.remove_work_item(work_item)}
+				/>
+				<hr>
 			{/each}
+			<div class="wrap_row">
+				<label>
+					Type
+					<select aria-label="New work item" onchange={add_work_item}>
+						<option value="" disabled hidden selected>New work item</option>
+						{#each work_types as { work_type_id, name } (work_type_id)}
+							<option value={work_type_id.toString()}>{name}</option>
+						{/each}
+					</select>
+				</label>
+			</div>
 		</div>
 
 		<div class="price">Line item price ${line_item.price.toString()}</div>

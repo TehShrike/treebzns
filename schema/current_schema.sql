@@ -599,7 +599,7 @@ CREATE TABLE `project_line_item_work_item` (
   `project_line_item_work_item_id` int unsigned NOT NULL AUTO_INCREMENT,
   `company_id` int unsigned NOT NULL,
   `project_line_item_id` int unsigned NOT NULL,
-  `work_type_id` int unsigned DEFAULT NULL,
+  `work_type_id` int unsigned NOT NULL,
   `product` varchar(200) COLLATE utf8mb4_general_ci NOT NULL DEFAULT '',
   `work_details` text COLLATE utf8mb4_general_ci NOT NULL DEFAULT (_utf8mb4''),
   `estimated_crew_size` tinyint unsigned DEFAULT NULL,

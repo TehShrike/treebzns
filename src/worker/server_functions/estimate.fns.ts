@@ -35,7 +35,7 @@ const changed_equipment_validator = jv.array(jv.object({
 }))
 
 const work_item_value_validators = {
-	work_type_id: jv.nullable(jv.is_bigint),
+	work_type_id: jv.is_bigint,
 	product: jv.is_string,
 	work_details: jv.is_string,
 	estimated_crew_size: jv.nullable(jv.is_bigint),

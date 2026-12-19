@@ -1,7 +1,7 @@
 import tracked_record, { type DbValues } from '#lib/tracked_record.svelte.ts'
 import tracked_record_array from '#lib/tracked_record_array.ts'
 import assert from '#shared/assert.ts'
-import { every, for_each, map, zip_with } from '#shared/array.ts'
+import { for_each, map, zip_with } from '#shared/array.ts'
 import { pick } from '#shared/pick.ts'
 import default_values from '#shared/treebzns_db/default_values.ts'
 import type { FinancialNumber } from '#shared/fnum.ts'
@@ -42,8 +42,6 @@ const make_estimate_form = ({ project: loaded_project, line_items: loaded_line_i
 	const needs_to_be_saved = $derived(project.needs_to_be_saved || line_item_records.needs_to_be_saved)
 
 	const start_save = () => {
-		assert(every(line_items, line_item => line_item.work_items_have_work_types), `every work item to save has a work type`)
-
 		const project_save = project.start_save()
 		assert(!project_save.adding, `the project is in the database`)
 		const line_items_save = line_item_records.start_save()
@@ -68,22 +66,13 @@ const make_estimate_form = ({ project: loaded_project, line_items: loaded_line_i
 		}
 	}
 
-	const stop_added_line_item_effects: (() => void)[] = []
-	$effect(() => () => {
-		for_each(stop_added_line_item_effects, stop => { stop() })
-	})
-
-	// A line item keeps one empty work item at the bottom with an $effect.
-	// A click handler has no effect context, so the new line item gets its own root.
 	const add_line_item = () => {
-		stop_added_line_item_effects.push($effect.root(() => {
-			line_items = [...line_items, make_line_item({
-				default_values: new_line_item({ line_item_count: line_items.length }),
-				values_in_db: null,
-				hourly_rates,
-				round_to_nearest,
-			})]
-		}))
+		line_items = [...line_items, make_line_item({
+			default_values: new_line_item({ line_item_count: line_items.length }),
+			values_in_db: null,
+			hourly_rates,
+			round_to_nearest,
+		})]
 	}
 
 	return {

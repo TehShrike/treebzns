@@ -25,8 +25,6 @@ const make_line_item_edit_form = ({ project_id, line_item_count, values_in_db, w
 	const needs_to_be_saved = $derived(line_item.record.saved_in_database ? line_item.needs_to_be_saved : !line_item.is_empty)
 
 	const start_save = () => {
-		assert(line_item.work_items_have_work_types, `every work item to save has a work type`)
-
 		const pending = line_item.start_save()
 		const values: UpsertLineItemArgument = { project_id, line_item: pending.values }
 

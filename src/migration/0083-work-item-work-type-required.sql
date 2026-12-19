@@ -1,0 +1,36 @@
+UPDATE project_line_item
+JOIN company ON company.company_id = project_line_item.company_id
+SET project_line_item.price = ROUND((
+	SELECT COALESCE(SUM(project_line_item_work_item.price), 0)
+	FROM project_line_item_work_item
+	WHERE project_line_item_work_item.project_line_item_id = project_line_item.project_line_item_id
+		AND project_line_item_work_item.work_type_id IS NOT NULL
+) / company.round_line_item_estimates_to_nearest) * company.round_line_item_estimates_to_nearest
+WHERE project_line_item.arbostar_line_item_id IS NULL
+	AND EXISTS (
+		SELECT 1
+		FROM project_line_item_work_item
+		WHERE project_line_item_work_item.project_line_item_id = project_line_item.project_line_item_id
+			AND project_line_item_work_item.work_type_id IS NULL
+	);
+
+DELETE project_line_item_work_item_equipment
+FROM project_line_item_work_item_equipment
+JOIN project_line_item_work_item ON project_line_item_work_item.project_line_item_work_item_id = project_line_item_work_item_equipment.project_line_item_work_item_id
+WHERE project_line_item_work_item.work_type_id IS NULL;
+
+DELETE work_order_project_line_item_work_item
+FROM work_order_project_line_item_work_item
+JOIN project_line_item_work_item ON project_line_item_work_item.project_line_item_work_item_id = work_order_project_line_item_work_item.project_line_item_work_item_id
+WHERE project_line_item_work_item.work_type_id IS NULL;
+
+DELETE clock_session_project_line_item_work_item
+FROM clock_session_project_line_item_work_item
+JOIN project_line_item_work_item ON project_line_item_work_item.project_line_item_work_item_id = clock_session_project_line_item_work_item.project_line_item_work_item_id
+WHERE project_line_item_work_item.work_type_id IS NULL;
+
+DELETE FROM project_line_item_work_item
+WHERE work_type_id IS NULL;
+
+ALTER TABLE project_line_item_work_item
+	MODIFY COLUMN work_type_id INT UNSIGNED NOT NULL;

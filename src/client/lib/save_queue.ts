@@ -21,13 +21,13 @@ const make_save_queue = (run_save: () => Promise<void>) => {
 		return queued_save
 	}
 
-	const autosave = () => {
+	const save_if_not_already_saving = () => {
 		if (!save_in_flight && queued_save === null) {
 			save().catch(ignore_rejection)
 		}
 	}
 
-	return { save, autosave }
+	return { save, save_if_not_already_saving }
 }
 
 export type SaveQueue = ReturnType<typeof make_save_queue>
