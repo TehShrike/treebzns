@@ -4,7 +4,7 @@
 	import { untrack } from 'svelte'
 	import assert from '#shared/assert.ts'
 	import Dropdown from './Dropdown.svelte'
-	import autofocus_attachment from './autofocus_directive.ts'
+	import autofocus_attachment from '#lib/autofocus_attachment.ts'
 
 	let {
 		search_text = $bindable(``),

@@ -4,7 +4,7 @@
 	import NumberInput from '#component/NumberInput.svelte'
 	import IntegerInput from '#component/IntegerInput.svelte'
 	import DeleteButton from '#component/list_input/DeleteButton.svelte'
-	import autofocus_attachment from '#component/dropdown_input/autofocus_directive.ts'
+	import autofocus_attachment from '#lib/autofocus_attachment.ts'
 	import type { WorkItemForm } from '../work_item_form.svelte.ts'
 	import type { WorkTypeRow } from '#lib/generic_queries/work_type.ts'
 	import type { EquipmentRow } from '#lib/generic_queries/equipment.ts'
