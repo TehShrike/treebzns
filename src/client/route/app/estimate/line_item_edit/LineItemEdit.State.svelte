@@ -108,10 +108,10 @@
 
 	const on_submit = (event: SubmitEvent) => {
 		event.preventDefault()
-		void saver.save_if_appropriate().then(go_back)
+		void saver.save().then(go_back)
 	}
 
-	const open_photo = (project_image_id: bigint) => saver.save_if_appropriate().then(() => {
+	const open_photo = (project_image_id: bigint) => saver.save().then(() => {
 		const project_line_item_id = form.line_item.db_id
 		assert(project_line_item_id !== null, `a line item with photos is in the database`)
 		asr.go(`app.estimate.mark_up_photo`,{ project_id, project_line_item_id, project_image_id })

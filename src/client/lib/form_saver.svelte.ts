@@ -1,13 +1,19 @@
 import error_message from '#lib/error_message.ts'
 
-const form_saver = <VALUES, RESULT>({ form, send }: {
+export type FormSaverOptions<VALUES, RESULT> = {
 	form: { start_save: () => { values: VALUES, commit: (result: RESULT) => void, discard: () => void }, needs_to_be_saved: boolean }
 	send: (values: VALUES) => Promise<RESULT>
-}) => {
+}
+
+const form_saver = <VALUES, RESULT>({ form, send }: FormSaverOptions<VALUES, RESULT>) => {
 	let save_error_message = $state<string | null>(null)
 	let saving = $state(false)
 
 	const save = async () => {
+		if (!form.needs_to_be_saved) {
+			return
+		}
+
 		saving = true
 		try {
 			const pending = form.start_save()
@@ -34,12 +40,6 @@ const form_saver = <VALUES, RESULT>({ form, send }: {
 		get error_message() { return save_error_message },
 		get saving() { return saving },
 		save,
-		save_if_appropriate: async () => {
-			if (!form.needs_to_be_saved) {
-				return
-			}
-			return save()
-		},
 		on_submit,
 	}
 }

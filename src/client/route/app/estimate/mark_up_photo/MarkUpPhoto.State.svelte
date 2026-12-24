@@ -91,7 +91,7 @@
 	}
 
 	const save_photo = async (compose: PhotoMarkup['compose']) => {
-		await saver.save_if_appropriate()
+		await saver.save()
 		if (!strokes_unchanged(history.done)) {
 			const composed = await compose()
 			await server.update_project_image({ project_image_id, strokes: composed.strokes })
