@@ -113,16 +113,6 @@
 
 	const save_and_close = () => saver.save().then(go_back_to_leads)
 
-	const save_as_next_project_document = () => {
-		assert(next_project_document, `the save as button shows only when there is a next project document`)
-		const { project_document_id } = form.project.form_values
-		form.project.form_values.project_document_id = next_project_document.project_document_id
-		return saver.save().then(go_back_to_leads, (err: unknown) => {
-			form.project.form_values.project_document_id = project_document_id
-			throw err
-		})
-	}
-
 	const open_line_item = (line_item: LineItemForm) => saver.save().then(() => {
 		const project_line_item_id = line_item.db_id
 		assert(project_line_item_id !== null, `a line item is in the database after the form saves`)
@@ -198,7 +188,21 @@
 		</div>
 		<div class="flex_row bottom_total">
 			{#if next_project_document !== null}
-				<button type="button" onclick={save_as_next_project_document}>Save as {next_project_document.name}</button>
+				<label class="change_project_document">
+					<input
+						type="checkbox"
+						data-style-as-unsaved={form.project.value_needs_to_be_saved(`project_document_id`)}
+						bind:checked={
+							() => form.project.form_values.project_document_id === next_project_document.project_document_id,
+							checked => {
+								form.project.form_values.project_document_id = checked
+									? next_project_document.project_document_id
+									: project.project_document_id
+							}
+						}
+					>
+					Change to {next_project_document.name}
+				</label>
 			{/if}
 			{@render total()}
 		</div>
@@ -233,6 +237,13 @@
 	.bottom_total {
 		justify-content: flex-end;
 		align-items: center;
+	}
+
+	.change_project_document {
+		display: flex;
+		align-items: center;
+		gap: var(--gap_half);
+		min-height: var(--input-height);
 	}
 
 	.total {
