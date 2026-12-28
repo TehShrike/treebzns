@@ -1,11 +1,12 @@
 <script module lang="ts">
-	import { state_type } from '#lib/client_type.ts'
+	import { state_type, type StateResolve } from '#lib/client_type.ts'
 	import AppScreen from '#component/AppScreen.svelte'
 
 	export const asr_state = state_type({
 		name: `app.menu.projects`,
 		route: `/projects`,
 		default_child: `lead`,
+		resolve: async ({ states_being_left }) => ({ states_being_left }),
 	})
 
 	const tabs = [
@@ -15,7 +16,7 @@
 </script>
 
 <script lang="ts">
-	const { asr }: { asr: StateAsr } = $props()
+	const { states_being_left, asr }: StateResolve<typeof asr_state> & { asr: StateAsr } = $props()
 </script>
 
 <AppScreen>
@@ -31,7 +32,7 @@
 		</menu>
 		<div class="window" role="tabpanel">
 			<div class="window-body">
-				<uiView></uiView>
+				<uiView inert={states_being_left.includes_child_of(asr_state.name)}></uiView>
 			</div>
 		</div>
 	</div>

@@ -2,12 +2,13 @@
 	import { state_type, type StateResolve } from '#lib/client_type.ts'
 	import FixedVerticalLayout from '../FixedVerticalLayout.svelte'
 	import AddButton from '#component/AddButton.svelte'
-	import ErrorMessage from '#component/ErrorMessage.svelte'
 	import LineItemCard from './LineItemCard.svelte'
 	import LineItemThumbnails from './LineItemThumbnails.svelte'
 	import make_estimate_form from './estimate_form.svelte.ts'
 	import { loaded_line_item, type LineItemForm } from '../line_item_form.svelte.ts'
 	import form_queue_auto_saver from '#lib/form_queue_auto_saver.svelte.ts'
+	import show_save_status from '#lib/show_save_status.ts'
+	import can_leave_when_saved from '#lib/can_leave_when_saved.ts'
 	import { validate_estimate_params } from '../estimate_params.ts'
 	import { select_project_with_line_items } from '#lib/generic_queries/project.ts'
 	import { select_work_types } from '#lib/generic_queries/work_type.ts'
@@ -26,7 +27,7 @@
 		name: `app.estimate.line_items`,
 		route: `/line_items`,
 		param_validator: validate_estimate_params,
-		resolve: async ({ query, server, session, photo_upload_queue }, { project_id }) => {
+		resolve: async ({ query, server, session, status_bar, save_then_leave_screen, photo_upload_queue }, { project_id }) => {
 			const { estimate, work_types, equipment, project_documents, logged_in_session } = await promise_all_object({
 				estimate: select_project_with_line_items(query, project_id),
 				work_types: select_work_types(query),
@@ -56,6 +57,8 @@
 
 			return {
 				server,
+				status_bar,
+				save_then_leave_screen,
 				photo_upload_queue,
 				project_id,
 				project: estimate.project,
@@ -78,6 +81,8 @@
 <script lang="ts">
 	const {
 		server,
+		status_bar,
+		save_then_leave_screen,
 		photo_upload_queue,
 		project_id,
 		project,
@@ -107,25 +112,27 @@
 		work_items: line_item.work_items,
 	}))))
 
-	const saver = form_queue_auto_saver({ form, send: values => server.update_estimate(values) })
+	const saver = untrack(() => form_queue_auto_saver({ form, send: values => server.update_estimate(values), on_save: show_save_status(status_bar) }))
+
+	export const can_leave_state = untrack(() => can_leave_when_saved({ saver, save_then_leave_screen }))
 
 	const go_back_to_leads = () => { asr.go(`app.menu.leads_to_estimate`) }
 
-	const save_and_close = () => saver.save().then(go_back_to_leads)
+	const save_and_close = () => save_then_leave_screen.run(saver.save, go_back_to_leads)
 
-	const open_line_item = (line_item: LineItemForm) => saver.save().then(() => {
+	const open_line_item = (line_item: LineItemForm) => save_then_leave_screen.run(saver.save, () => {
 		const project_line_item_id = line_item.db_id
 		assert(project_line_item_id !== null, `a line item is in the database after the form saves`)
 		asr.go(`app.estimate.line_item_edit`, { project_id, project_line_item_id })
 	})
 
-	const open_photo = (line_item: LineItemForm, project_image_id: bigint) => saver.save().then(() => {
+	const open_photo = (line_item: LineItemForm, project_image_id: bigint) => save_then_leave_screen.run(saver.save, () => {
 		const project_line_item_id = line_item.db_id
 		assert(project_line_item_id !== null, `a line item with photos is in the database`)
 		asr.go(`app.estimate.mark_up_photo`,{ project_id, project_line_item_id, project_image_id })
 	})
 
-	const add_photo = (line_item: LineItemForm) => saver.save().then(() => {
+	const add_photo = (line_item: LineItemForm) => save_then_leave_screen.run(saver.save, () => {
 		const project_line_item_id = line_item.db_id
 		assert(project_line_item_id !== null, `a line item is in the database after the form saves`)
 		asr.go(`app.estimate.line_item_camera`, { project_id, project_line_item_id })
@@ -141,16 +148,13 @@
 
 <FixedVerticalLayout>
 	{#snippet top()}
-		<div class="flex_column" style="gap: var(--gap_half)">
-			<button type="button" class="default" onclick={save_and_close}>
-				{#if form.needs_to_be_saved}
-					Save and close
-				{:else}
-					Close
-				{/if}
-			</button>
-			<ErrorMessage error={saver.error_message} />
-		</div>
+		<button type="button" class="default" onclick={save_and_close}>
+			{#if form.needs_to_be_saved}
+				Save and close
+			{:else}
+				Close
+			{/if}
+		</button>
 	{/snippet}
 
 	<form class="estimate" onsubmit={saver.on_submit}>

@@ -3,6 +3,7 @@ declare module "svelte-state-renderer" {
 
 	type RenderedComponent = Component & {
 		mountedToTarget: Element
+		can_leave_state?: (leave: () => void) => boolean
 	}
 
 	type RenderContext = {

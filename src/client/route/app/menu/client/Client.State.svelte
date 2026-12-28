@@ -3,7 +3,6 @@
 	import type { ClientQueryFn } from '#lib/client_query_fn.ts'
 	import AppScreen from '#component/AppScreen.svelte'
 	import ClientSearch from '#component/ClientSearch.svelte'
-	import ErrorMessage from '#component/ErrorMessage.svelte'
 	import type { SearchSelection } from '#component/client_search_selection.ts'
 	import FormLayout from '#component/FormLayout.svelte'
 	import FieldsetColumn from '#component/FieldsetColumn.svelte'
@@ -14,6 +13,7 @@
 	import DeleteButton from '#component/list_input/DeleteButton.svelte'
 	import make_client_form, { type ClientForm } from './client_form.svelte.ts'
 	import form_saver from '#lib/form_saver.svelte.ts'
+	import show_save_status from '#lib/show_save_status.ts'
 	import { select_client } from '#lib/generic_queries/client.ts'
 	import { select_tax_rates } from '#lib/generic_queries/tax_rate.ts'
 	import query_builder from '#shared/sql_request/typed_query_builder.ts'
@@ -75,7 +75,7 @@
 		name: `app.menu.client`,
 		route: `/client/:client_id`,
 		param_validator: validate_params,
-		resolve: async ({ query, server, client_cache }, { client_id }) => {
+		resolve: async ({ query, server, client_cache, status_bar }, { client_id }) => {
 			const { client, addresses, contacts, referenced_address_ids, referenced_contact_ids, tax_rates } = await promise_all_object({
 				client: select_client(query, client_id),
 				addresses: select_addresses(query, client_id),
@@ -96,6 +96,7 @@
 				tax_rates,
 				server,
 				client_cache,
+				status_bar,
 			}
 		},
 	})
@@ -106,19 +107,20 @@
 </script>
 
 <script lang="ts">
-	const { client: loaded_client, addresses: loaded_addresses, contacts: loaded_contacts, referenced_address_ids, referenced_contact_ids, tax_rates, server, client_cache, asr }: Resolved & { asr: StateAsr } = $props()
+	const { client: loaded_client, addresses: loaded_addresses, contacts: loaded_contacts, referenced_address_ids, referenced_contact_ids, tax_rates, server, client_cache, status_bar, asr }: Resolved & { asr: StateAsr } = $props()
 
 	const form = untrack(() => make_client_form({ client: loaded_client, contacts: loaded_contacts, addresses: loaded_addresses }))
 	const { client, contact_rows, address_rows } = form
 
-	const saver = form_saver({
+	const saver = untrack(() => form_saver({
 		form,
 		send: async values => {
 			const result = await server.update_client(values)
 			client_cache.refresh()
 			return result
 		},
-	})
+		on_save: show_save_status(status_bar),
+	}))
 
 	const go_to_client = (selection: SearchSelection) => {
 		asr.go(`app.menu.client`, { client_id: selection.client.client_id })
@@ -194,8 +196,6 @@
 		<span>{client.values_in_db?.name ?? ``}</span>
 		<button type="submit" form="client_form" class="default" disabled={saver.saving || !form.needs_to_be_saved}>Save</button>
 	</div>
-
-	<ErrorMessage error={saver.error_message} />
 
 	<form id="client_form" onsubmit={saver.on_submit}>
 		<FormLayout>

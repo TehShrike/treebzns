@@ -14,6 +14,7 @@
 	import { asr_state as estimate_asr_state } from '../Estimate.State.svelte'
 	import { last_estimate_state } from '../last_estimate_state.ts'
 	import type { ClientQueryFn } from '#lib/client_query_fn.ts'
+	import show_save_status from '#lib/show_save_status.ts'
 	import query_builder from '#shared/sql_request/typed_query_builder.ts'
 	import type { Schema } from '#schema/types.ts'
 	import assert from '#shared/assert.ts'
@@ -36,7 +37,7 @@
 		name: `app.estimate.line_item_camera`,
 		route: `/line_item/:project_line_item_id/camera`,
 		param_validator: validate_line_item_params,
-		resolve: async ({ query, server, photo_upload_queue, camera_service, transition_state }, { project_id, project_line_item_id }) => {
+		resolve: async ({ query, server, status_bar, photo_upload_queue, camera_service, transition_state }, { project_id, project_line_item_id }) => {
 			const last_state = last_estimate_state(transition_state)
 			const [{ line_items, current_index, line_item }, photo_count] = await Promise.all([
 				select_line_items_at(query, project_id, project_line_item_id),
@@ -45,6 +46,7 @@
 
 			return {
 				server,
+				status_bar,
 				photo_upload_queue,
 				camera_service,
 				project_id,
@@ -56,12 +58,10 @@
 			}
 		},
 	})
-
-	const error_message = (error: unknown): string => error instanceof Error ? error.message : String(error)
 </script>
 
 <script lang="ts">
-	const { server, photo_upload_queue, camera_service, project_id, project, line_items, current_index, line_item, photo_count: initial_photo_count, last_state, asr }: StateResolve<typeof asr_state> & StateResolve<typeof estimate_asr_state> & { asr: StateAsr } = $props()
+	const { server, status_bar, photo_upload_queue, camera_service, project_id, project, line_items, current_index, line_item, photo_count: initial_photo_count, last_state, asr }: StateResolve<typeof asr_state> & StateResolve<typeof estimate_asr_state> & { asr: StateAsr } = $props()
 
 	let photo_count = $state(untrack(() => initial_photo_count))
 
@@ -73,16 +73,15 @@
 	let camera: PhotoCamera | undefined = $state()
 
 	let photo = $state.raw<CapturedPhoto | null>(null)
-	let capture_error = $state<string | null>(null)
 	let busy = $state(false)
 
 	const hold_photo = async (captured_photo: Promise<CapturedPhoto>) => {
 		busy = true
 		try {
 			photo = await captured_photo
-			capture_error = null
+			status_bar.clear()
 		} catch (error) {
-			capture_error = error_message(error)
+			status_bar.show_error(error)
 		} finally {
 			busy = false
 		}
@@ -103,7 +102,7 @@
 		return project_line_item_id
 	}
 
-	const save_photo = async (compose: PhotoMarkup['compose']) => {
+	const save_held_photo = async (compose: PhotoMarkup['compose']) => {
 		assert(photo, `a photo is held while marking`)
 		const { display, thumbnail, strokes } = await compose()
 		const project_line_item_id = line_item?.project_line_item_id ?? await create_line_item()
@@ -118,8 +117,21 @@
 			asr.go(`app.estimate.line_item_camera`, { project_id, project_line_item_id }, { replace: true })
 		} else {
 			photo_count++
-			await back_to_live()
 		}
+	}
+
+	const on_save = untrack(() => show_save_status(status_bar))
+
+	const show_live_camera_if_staying = async () => {
+		if (line_item !== null) {
+			await back_to_live().catch(status_bar.show_error)
+		}
+	}
+
+	const save_photo = (compose: PhotoMarkup['compose']): Promise<void> => {
+		const saved = save_held_photo(compose)
+		on_save(saved)
+		return saved.then(show_live_camera_if_staying, () => {})
 	}
 </script>
 
@@ -150,9 +162,6 @@
 			<div class="camera">
 				<PhotoCamera bind:this={camera} {camera_service} {hold_photo} />
 			</div>
-			{#if capture_error !== null}
-				<div class="capture_error">{capture_error}</div>
-			{/if}
 		</div>
 
 		{#snippet bottom()}
@@ -212,10 +221,5 @@
 		flex-direction: column;
 		flex-grow: 1;
 		min-height: 0;
-	}
-
-	.capture_error {
-		color: var(--attention_red);
-		flex-shrink: 0;
 	}
 </style>

@@ -1,19 +1,13 @@
-import error_message from '#lib/error_message.ts'
-
 export type FormSaverOptions<VALUES, RESULT> = {
 	form: { start_save: () => { values: VALUES, commit: (result: RESULT) => void, discard: () => void }, needs_to_be_saved: boolean }
 	send: (values: VALUES) => Promise<RESULT>
+	on_save: (saved: Promise<unknown>) => void
 }
 
-const form_saver = <VALUES, RESULT>({ form, send }: FormSaverOptions<VALUES, RESULT>) => {
-	let save_error_message = $state<string | null>(null)
+const form_saver = <VALUES, RESULT>({ form, send, on_save }: FormSaverOptions<VALUES, RESULT>) => {
 	let saving = $state(false)
 
-	const save = async () => {
-		if (!form.needs_to_be_saved) {
-			return
-		}
-
+	const run_save = async () => {
 		saving = true
 		try {
 			const pending = form.start_save()
@@ -22,22 +16,27 @@ const form_saver = <VALUES, RESULT>({ form, send }: FormSaverOptions<VALUES, RES
 				throw err
 			})
 			pending.commit(result)
-			save_error_message = null
-		} catch (err) {
-			save_error_message = error_message(err)
-			throw new Error(save_error_message, { cause: err })
 		} finally {
 			saving = false
 		}
 	}
 
+	const save = (): Promise<void> => {
+		if (!form.needs_to_be_saved) {
+			return Promise.resolve()
+		}
+
+		const saved = run_save()
+		on_save(saved)
+		return saved
+	}
+
 	const on_submit = (event: SubmitEvent) => {
 		event.preventDefault()
-		void save()
+		save().catch(() => {})
 	}
 
 	return {
-		get error_message() { return save_error_message },
 		get saving() { return saving },
 		save,
 		on_submit,

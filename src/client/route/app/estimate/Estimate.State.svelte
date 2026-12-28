@@ -8,9 +8,10 @@
 		route: `/estimate/:project_id`,
 		default_child: `overview`,
 		param_validator: validate_estimate_params,
-		resolve: async ({ query, photo_upload_queue }, { project_id }) => ({
+		resolve: async ({ query, photo_upload_queue, states_being_left }, { project_id }) => ({
 			project: Object.freeze(await select_project(query, project_id)),
 			photo_upload_queue,
+			states_being_left,
 		}),
 	})
 </script>
@@ -18,7 +19,7 @@
 <script lang="ts">
 	import { onDestroy } from 'svelte'
 
-	const { photo_upload_queue }: StateResolve<typeof asr_state> = $props()
+	const { photo_upload_queue, states_being_left }: StateResolve<typeof asr_state> = $props()
 
 	onDestroy(() => {
 		photo_upload_queue.clear_uploaded_etags()
@@ -26,7 +27,7 @@
 </script>
 
 <div class="estimate">
-	<uiView></uiView>
+	<uiView inert={states_being_left.includes_child_of(asr_state.name)}></uiView>
 	<div class="upload_status" style="--progress: {photo_upload_queue.progress_percent}%">
 		{#if photo_upload_queue.queued_count > 0}
 			<span class="count">{photo_upload_queue.queued_count}</span>
@@ -38,7 +39,7 @@
 	.estimate {
 		display: flex;
 		flex-direction: column;
-		height: 100dvh;
+		height: calc(100dvh - var(--status_bar_height));
 	}
 
 	uiView {
