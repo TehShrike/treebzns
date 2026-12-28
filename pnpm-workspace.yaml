@@ -3,4 +3,4 @@ allowBuilds:
   sharp: true
   workerd: true
 minimumReleaseAgeExclude:
-  - abstract-state-router@9.0.0-beta.0 || 9.0.0-beta.1 || 9.0.0-beta.2
+  - abstract-state-router@9.0.0-beta.0 || 9.0.0-beta.1 || 9.0.0-beta.2 || 9.0.0-beta.3
