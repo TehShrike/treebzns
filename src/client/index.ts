@@ -5,7 +5,6 @@ import make_svelte_state_renderer from 'svelte-state-renderer'
 import make_context, { type Context } from './lib/client_context.ts'
 import { asr_transition_state } from './lib/routing/asr_transition_state.svelte.ts'
 import { create_asr_joinings_and_leavings, type AsrJoiningsAndLeavings } from './lib/routing/asr_joinings_and_leavings.ts'
-import { create_asr_after_url_restore } from './asr_after_url_restore.ts'
 import { create_router_error_display } from './router_error_display.ts'
 import paths_and_states from './globbed_states.generated.ts'
 import assert_child_states_are_below_parents from './assert_child_states_are_below_parents.ts'
@@ -56,10 +55,7 @@ const add_state = ({
 		querystringParameters,
 		defaultParameters,
 		canLeaveState: (component_exports, destination) => {
-			const leave = () => after_url_restore(() => {
-				state_router.go(destination.name, destination.parameters, { replace: true })
-			})
-			const can_leave = component_exports.can_leave_state?.(leave) ?? true
+			const can_leave = component_exports.can_leave_state?.(destination.retry) ?? true
 			if (can_leave) {
 				context.states_being_left.add(name)
 			}
@@ -74,26 +70,11 @@ const state_router = make_state_router(
 )
 
 const state_joinings_and_leavings: AsrJoiningsAndLeavings<Context> = create_asr_joinings_and_leavings(state_router, () => context)
-const after_url_restore = create_asr_after_url_restore(state_router)
 const context = make_context(asr_transition_state(state_router), state_joinings_and_leavings)
 
-let active_path: string | null = null
-
-state_router.on(`stateChangeStart`, (state, parameters) => {
-	if (state_router.makePath(state.name, parameters) !== active_path) {
-		context.save_then_leave_screen.navigation_started()
-	}
-})
-
-state_router.on(`stateChangeEnd`, (state, parameters) => {
-	const path = state_router.makePath(state.name, parameters)
-	if (path !== active_path) {
-		context.status_bar.clear()
-		context.save_then_leave_screen.navigation_over()
-	}
-	active_path = path
-})
-
+state_router.on(`stateChangeStart`, context.save_then_leave_screen.navigation_started)
+state_router.on(`stateChangeEnd`, context.status_bar.clear)
+state_router.on(`stateChangeEnd`, context.save_then_leave_screen.navigation_over)
 state_router.on(`stateChangeError`, context.save_then_leave_screen.navigation_over)
 state_router.on(`stateChangeCancelled`, context.save_then_leave_screen.navigation_over)
 state_router.on(`stateError`, context.save_then_leave_screen.navigation_over)

@@ -182,8 +182,8 @@ importers:
         specifier: ^1.1.0
         version: 1.1.0
       abstract-state-router:
-        specifier: ^8.0.8
-        version: 8.0.8
+        specifier: 9.0.0-beta.2
+        version: 9.0.0-beta.2
       better-emitter:
         specifier: ^4.0.1
         version: 4.0.1
@@ -204,7 +204,7 @@ importers:
         version: 4.5.0(picomatch@4.0.5)(svelte@5.55.5)(typescript@6.0.3)
       svelte-state-renderer:
         specifier: ^6.0.0
-        version: 6.0.0(abstract-state-router@8.0.8)(svelte@5.55.5)
+        version: 6.0.0(abstract-state-router@9.0.0-beta.2)(svelte@5.55.5)
     devDependencies:
       '@cloudflare/workers-types':
         specifier: ^4.20260511.1
@@ -996,8 +996,8 @@ packages:
   '@types/trusted-types@2.0.7':
     resolution: {integrity: sha512-ScaPdn1dQczgbl0QFTeTOmVHFULt394XJgOQNoyVhZ6r2vLnMLJfBPd53SB52T/3G36VI1/g2MZaX0cwDuXsfw==}
 
-  abstract-state-router@8.0.8:
-    resolution: {integrity: sha512-tIIZcVb1WhVoynieMTyMacACnLlkWx4pLpFhNCvOhJj7qe3ybO9vpdL5SqHqVICqVBwZ8Aj56duVIyK+RnsBGQ==}
+  abstract-state-router@9.0.0-beta.2:
+    resolution: {integrity: sha512-vX/+LfybrlnWqRqrR9doRIMAHEuOW+8KhyUZ6mk9VfwnaJv/XroS4gy0jkadiN27XQOwdSJQTXVE6AFQKSKLTQ==}
 
   acorn@8.16.0:
     resolution: {integrity: sha512-UVJyE9MttOsBQIDKw1skb9nAwQuR5wuGD3+82K6JgJlm/Y+KI92oNsMNGZCYdDsVtRHSak0pcV5Dno5+4jh9sw==}
@@ -1140,9 +1140,6 @@ packages:
       '@typescript-eslint/types':
         optional: true
 
-  eventemitter3@2.0.3:
-    resolution: {integrity: sha512-jLN68Dx5kyFHaePoXWPsCGW5qdyZQtLYHkxkg02/Mz6g0kYpDx4FyP6XfArhQdlOC4b8Mv+EMxPo/8La7Tzghg==}
-
   eventemitter3@4.0.7:
     resolution: {integrity: sha512-8guHBZCwKnFhYdHr2ysuRWErTwhoN2X8XELRlrRwpmfeY2jjuUN4taQMsULKUVo1K4DvZl+0pgfyoysHxvmvEw==}
 
@@ -1187,9 +1184,6 @@ packages:
   glob@7.1.1:
     resolution: {integrity: sha512-mRyN/EsN2SyNhKWykF3eEGhDpeNplMWaW18Bmh76tnOqk5TbELAVwFAYOCmKVssOYFrYvvLMguiA+NXO3ZTuVA==}
     deprecated: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
-
-  hash-brown-router@3.4.1:
-    resolution: {integrity: sha512-0kFSDhrGBiz6s2ZEcGb89+8rgNA104ATQS7tqyuX6/jsSqMqrPas6mY99+CkA7jwYGCuS0nBNEBueCDsTTbfaQ==}
 
   iconv-lite@0.7.2:
     resolution: {integrity: sha512-im9DjEDQ55s9fL4EYzOAv0yMqmMBSZp6G0VvFyTMPKWxiSBHUj9NW/qqLmXUwXrrM7AvqSlTCfvqRb0cM8yYqw==}
@@ -1543,10 +1537,6 @@ packages:
         optional: true
       utf-8-validate:
         optional: true
-
-  xtend@4.0.2:
-    resolution: {integrity: sha512-LKYU1iAXJXUgAXn9URjiu+MWhyUXHsvfp7mcuYm9dSUKK0/CjtrUwFAxD82/mCWbtLsGjFIad0wIsod4zrTAEQ==}
-    engines: {node: '>=0.4'}
 
   y18n@5.0.8:
     resolution: {integrity: sha512-0pfFzegeDWJHJIAmTLRP2DwHjdF5s7jo9tuztdQxAhINCdvS+3nGINqPd00AphqJR/0LhANUS6/+7SCb98YOfA==}
@@ -2032,11 +2022,10 @@ snapshots:
 
   '@types/trusted-types@2.0.7': {}
 
-  abstract-state-router@8.0.8:
+  abstract-state-router@9.0.0-beta.2:
     dependencies:
       combine-arrays: 1.0.2
       eventemitter3: 4.0.7
-      hash-brown-router: 3.4.1
       iso-next-tick: 1.0.0
       page-path-builder: 1.0.4
       path-to-regexp-with-reversible-keys: 1.0.3
@@ -2198,8 +2187,6 @@ snapshots:
     dependencies:
       '@jridgewell/sourcemap-codec': 1.5.5
 
-  eventemitter3@2.0.3: {}
-
   eventemitter3@4.0.7: {}
 
   fdir@6.5.0(picomatch@4.0.5):
@@ -2241,13 +2228,6 @@ snapshots:
       minimatch: 3.1.5
       once: 1.4.0
       path-is-absolute: 1.0.1
-
-  hash-brown-router@3.4.1:
-    dependencies:
-      eventemitter3: 2.0.3
-      path-to-regexp-with-reversible-keys: 1.0.3
-      query-string: 4.3.4
-      xtend: 4.0.2
 
   iconv-lite@0.7.2:
     dependencies:
@@ -2521,9 +2501,9 @@ snapshots:
     transitivePeerDependencies:
       - picomatch
 
-  svelte-state-renderer@6.0.0(abstract-state-router@8.0.8)(svelte@5.55.5):
+  svelte-state-renderer@6.0.0(abstract-state-router@9.0.0-beta.2)(svelte@5.55.5):
     dependencies:
-      abstract-state-router: 8.0.8
+      abstract-state-router: 9.0.0-beta.2
       svelte: 5.55.5
 
   svelte2tsx@0.7.58(svelte@5.55.5)(typescript@6.0.3):
@@ -2633,8 +2613,6 @@ snapshots:
   ws@8.18.0: {}
 
   ws@8.21.0: {}
-
-  xtend@4.0.2: {}
 
   y18n@5.0.8: {}
 
