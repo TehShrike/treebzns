@@ -1,6 +1,6 @@
 <script module lang="ts">
 	import { untrack } from 'svelte'
-	import { state_type, type StateResolve } from '#lib/client_type.ts'
+	import { state_type, type StateResolve } from '#lib/routing/client_type.ts'
 	import type { ClientQueryFn } from '#lib/client_query_fn.ts'
 	import MarkUpPhoto from './MarkUpPhoto.svelte'
 	import make_mark_up_photo_form from './mark_up_photo_form.svelte.ts'

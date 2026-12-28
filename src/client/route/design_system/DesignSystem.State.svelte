@@ -1,5 +1,5 @@
 <script module lang="ts">
-	import { state_type } from "#lib/client_type.ts";
+	import { state_type } from "#lib/routing/client_type.ts";
 	import AppScreen from "#component/AppScreen.svelte";
 	import WindowCard from "#component/WindowCard.svelte";
 	import FormLayout from "#component/FormLayout.svelte";

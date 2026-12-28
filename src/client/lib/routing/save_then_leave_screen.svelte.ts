@@ -1,4 +1,4 @@
-import type { StatusBar } from './status_bar.svelte.ts'
+import type { StatusBar } from '#lib/status_bar.svelte.ts'
 
 export const create_save_then_leave_screen = (status_bar: Pick<StatusBar, 'show_error'>) => {
 	let current_run = $state.raw<symbol | null>(null)

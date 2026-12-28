@@ -1,4 +1,4 @@
-import type { Context } from './client_context.ts'
+import type { Context } from '#lib/client_context.ts'
 import assert from '#shared/assert.ts'
 
 export type StateParams = {

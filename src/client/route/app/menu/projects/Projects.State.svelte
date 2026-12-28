@@ -1,5 +1,5 @@
 <script module lang="ts">
-	import { state_type, type StateResolve } from '#lib/client_type.ts'
+	import { state_type, type StateResolve } from '#lib/routing/client_type.ts'
 	import AppScreen from '#component/AppScreen.svelte'
 
 	export const asr_state = state_type({

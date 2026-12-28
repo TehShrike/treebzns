@@ -1,5 +1,5 @@
 <script module lang="ts">
-	import { state_type, type StateResolve } from '#lib/client_type.ts'
+	import { state_type, type StateResolve } from '#lib/routing/client_type.ts'
 	import type { ClientQueryFn } from '#lib/client_query_fn.ts'
 	import FixedVerticalLayout from '../FixedVerticalLayout.svelte'
 	import PhotoGallery from '#component/photo_gallery/PhotoGallery.svelte'

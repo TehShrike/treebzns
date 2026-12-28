@@ -79,7 +79,7 @@
 	}
 
 	export const resume = async () => {
-		if (video) {
+		if (video && camera_service.stream) {
 			await video.play()
 		}
 	}

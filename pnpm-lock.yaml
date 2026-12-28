@@ -182,8 +182,8 @@ importers:
         specifier: ^1.1.0
         version: 1.1.0
       abstract-state-router:
-        specifier: ^8.0.6
-        version: 8.0.6
+        specifier: ^8.0.8
+        version: 8.0.8
       better-emitter:
         specifier: ^4.0.1
         version: 4.0.1
@@ -204,7 +204,7 @@ importers:
         version: 4.5.0(picomatch@4.0.5)(svelte@5.55.5)(typescript@6.0.3)
       svelte-state-renderer:
         specifier: ^6.0.0
-        version: 6.0.0(abstract-state-router@8.0.6)(svelte@5.55.5)
+        version: 6.0.0(abstract-state-router@8.0.8)(svelte@5.55.5)
     devDependencies:
       '@cloudflare/workers-types':
         specifier: ^4.20260511.1
@@ -996,8 +996,8 @@ packages:
   '@types/trusted-types@2.0.7':
     resolution: {integrity: sha512-ScaPdn1dQczgbl0QFTeTOmVHFULt394XJgOQNoyVhZ6r2vLnMLJfBPd53SB52T/3G36VI1/g2MZaX0cwDuXsfw==}
 
-  abstract-state-router@8.0.6:
-    resolution: {integrity: sha512-zbykxJt4lGox6YNrfBHVzPSVVvNqhBib6Bukl51H0XRBsf+Y6Zcgxj8GQEiFWLdxws/UiafIOOyu8nudbkZNcw==}
+  abstract-state-router@8.0.8:
+    resolution: {integrity: sha512-tIIZcVb1WhVoynieMTyMacACnLlkWx4pLpFhNCvOhJj7qe3ybO9vpdL5SqHqVICqVBwZ8Aj56duVIyK+RnsBGQ==}
 
   acorn@8.16.0:
     resolution: {integrity: sha512-UVJyE9MttOsBQIDKw1skb9nAwQuR5wuGD3+82K6JgJlm/Y+KI92oNsMNGZCYdDsVtRHSak0pcV5Dno5+4jh9sw==}
@@ -2032,7 +2032,7 @@ snapshots:
 
   '@types/trusted-types@2.0.7': {}
 
-  abstract-state-router@8.0.6:
+  abstract-state-router@8.0.8:
     dependencies:
       combine-arrays: 1.0.2
       eventemitter3: 4.0.7
@@ -2521,9 +2521,9 @@ snapshots:
     transitivePeerDependencies:
       - picomatch
 
-  svelte-state-renderer@6.0.0(abstract-state-router@8.0.6)(svelte@5.55.5):
+  svelte-state-renderer@6.0.0(abstract-state-router@8.0.8)(svelte@5.55.5):
     dependencies:
-      abstract-state-router: 8.0.6
+      abstract-state-router: 8.0.8
       svelte: 5.55.5
 
   svelte2tsx@0.7.58(svelte@5.55.5)(typescript@6.0.3):

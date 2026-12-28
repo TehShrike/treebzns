@@ -1,5 +1,5 @@
 <script module lang="ts">
-	import { state_type, type StateResolve } from '#lib/client_type.ts'
+	import { state_type, type StateResolve } from '#lib/routing/client_type.ts'
 	import { select_project } from '#lib/generic_queries/project.ts'
 	import { validate_estimate_params } from './estimate_params.ts'
 

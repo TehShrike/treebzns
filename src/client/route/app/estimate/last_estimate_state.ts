@@ -1,6 +1,6 @@
-import type { AsrStateSnapshot, AsrTransitionState } from '#lib/asr_transition_state.svelte.ts'
-import type { StateName, StateParamsByName } from '#lib/state_names.ts'
-import { create_asr_last_state } from '#lib/asr_last_state.ts'
+import type { AsrStateSnapshot, AsrTransitionState } from '#lib/routing/asr_transition_state.svelte.ts'
+import type { StateName, StateParamsByName } from '#lib/routing/state_names.ts'
+import { create_asr_last_state } from '#lib/routing/asr_last_state.ts'
 
 export type LastEstimateState = {
 	readonly name: StateName | null

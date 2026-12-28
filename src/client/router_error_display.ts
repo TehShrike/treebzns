@@ -1,5 +1,5 @@
 import { mount, unmount } from 'svelte'
-import RouterError from '../RouterError.svelte'
+import RouterError from './RouterError.svelte'
 
 export const create_router_error_display = (target: Element) => {
 	let router_error: ReturnType<typeof mount> | null = null

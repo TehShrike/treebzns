@@ -1,5 +1,5 @@
 <script module lang="ts">
-	import { state_type, type StateResolve } from '#lib/client_type.ts'
+	import { state_type, type StateResolve } from '#lib/routing/client_type.ts'
 	import type { CachedClient } from '#lib/client_cache.svelte.ts'
 	import AppScreen from '#component/AppScreen.svelte'
 	import ListInput from '#component/list_input/ListInput.svelte'

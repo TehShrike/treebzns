@@ -1,9 +1,5 @@
 import { deserialize, serialize } from '#shared/json_anything.ts'
 
-export const is_failed_response = (error: unknown): error is { res: Response } => (
-	typeof error === `object` && error !== null && `res` in error && error.res instanceof Response
-)
-
 export default async function f3tch(url: string, options: Omit<RequestInit, 'body'> & { body?: unknown } = {}) {
 	const headers_override = options.body ? { 'Content-Type': 'application/json_anything' } : {}
 	const body = options.body ? serialize(options.body) : null

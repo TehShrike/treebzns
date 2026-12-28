@@ -26,19 +26,19 @@ Put the state definition in the module script. Select reference data in `resolve
 
 ```svelte
 <script module lang="ts">
-	import { state_type, type StateResolve } from '#lib/client_type.ts'
+	import { state_type, type StateResolve } from '#lib/routing/client_type.ts'
 	import { select_tax_rates } from '#lib/generic_queries/tax_rate.ts'
 	import { select_employees } from '#lib/generic_queries/employee.ts'
 
 	export const asr_state = state_type({
 		name: `app.menu.create_a_lead`,
 		route: `/create_a_lead`,
-		resolve: async ({ client_cache, query, server }) => {
+		resolve: async ({ client_cache, query, server, status_bar, save_then_leave_screen }) => {
 			const [tax_rates, employees] = await Promise.all([
 				select_tax_rates(query),
 				select_employees(query),
 			])
-			return { client_cache, server, tax_rates, employees }
+			return { client_cache, server, status_bar, save_then_leave_screen, tax_rates, employees }
 		},
 	})
 
@@ -46,11 +46,13 @@ Put the state definition in the module script. Select reference data in `resolve
 </script>
 
 <script lang="ts">
-	const { client_cache, server, tax_rates, employees, asr }: Resolved & { asr: StateAsr } = $props()
+	const { client_cache, server, status_bar, save_then_leave_screen, tax_rates, employees, asr }: Resolved & { asr: StateAsr } = $props()
 </script>
 ```
 
 Each query function is a small function named `select_<rows>` that takes `query: ClientQueryFn` and returns plain rows. One that lists a whole table, or gets one record by its primary key, lives in `#lib/generic_queries/<table_name>.ts` so every screen shares it. One with joins or filters that only this screen needs is a module-level function in the screen. The `select_` prefix means the function runs a query. The dev watcher (`dev:glob:states`) regenerates the state registry on save. Run `pnpm run build:glob:states` when the dev server is not running.
+
+A state that renders a `<uiView>` sets `inert={states_being_left.includes_child_of(asr_state.name)}` on it, with `states_being_left` from the context. This freezes the child state while its replacement loads, so the user cannot lose an edit.
 
 ### 2. Share the argument types
 
@@ -119,26 +121,47 @@ const make_lead_form = () => {
 
 - **A record that may already exist is a `tracked_record`.** It takes `default_values`, `id_key`, and `values_in_db` (the row from the database, or omitted for a new record). It exposes `form_values` (what inputs bind to), `values_in_db`, `db_id` (null for a new record), `stable_record_identifier` (a key that stays the same before and after the first save), `needs_to_be_saved`, `is_empty`, `saved_in_database`, and `value_needs_to_be_saved(key)`. `start_save()` returns a pending save. For a new record its `values` is every field with a null id. For a pre-existing record it is the id plus the fields whose form value differs from the database value. Call its `commit(db_id)` after the server answers, or `discard()` when the save fails. `set_values(row)` picks a row and copies its values into the form. `clear()` returns to a new record. Pass `equality_checks` for a value that `===` cannot compare.
 - **A list of child records is an `editable_rows` of `tracked_record`s plus a `tracked_record_array`.** Write one `make_<thing>(values_in_db)` function that builds a `tracked_record`. Give `editable_rows` the loaded records as `initial`, `make_empty_row: () => make_<thing>(null)`, `row_is_empty: row => row.is_empty`, and `get_key: row => row.stable_record_identifier`. It owns the trailing placeholder row, cleanup, focus, and removal, and the screen binds `ListInput` to it. Pass `row_is_complete` when the next placeholder row must wait for one required value. The estimate screen uses it to hold back the next empty work item until the last one has a work type. `editable_rows` makes an `$effect`, so make it during component setup. A list made in a click handler needs `$effect.root`, as `add_line_item` in `estimate_form.svelte.ts` shows. Give `tracked_record_array` a getter for the live rows: `records: () => rows.non_empty_rows`. Its `start_save()` returns `added` (new rows), `changed` (pre-existing rows as id plus changed fields), `removed_ids` (every database id no row carries), `commit`, and `discard`. The placeholder row is never in any of them. The client screen (`src/client/route/app/menu/client/`) is the reference.
-- **The screen saves through `form_saver`.** `form_saver({ form, send })` calls `form.start_save()`, passes the pending save's `values` to `send`, then calls `commit(result)` on success or `discard()` on failure. The form's `commit` hands each record's save the id the server returned for it, and each array's save the `added` ids in order. Each record snapshots its form values when the save starts, so an edit made while the save was in flight still reads as needing to be saved.
+- **The screen saves through `form_saver`.** `form_saver({ form, send, on_save })` calls `form.start_save()`, passes the pending save's `values` to `send`, then calls `commit(result)` on success or `discard()` on failure. It gives `on_save` one promise for each save. That promise covers `start_save()`, `send`, and `commit` together. The form's `commit` hands each record's save the id the server returned for it, and each array's save the `added` ids in order. Each record snapshots its form values when the save starts, so an edit made while the save was in flight still reads as needing to be saved.
 
 The screen holds the form and the saver and nothing else:
 
 ```ts
 const lead = make_lead_form()
-const saver = form_saver({ form: lead, send: values => server.create_lead(values) })
+const saver = untrack(() => form_saver({ form: lead, send: values => server.create_lead(values), on_save: show_save_status(status_bar) }))
 ```
 
-Submit passes the argument straight through:
+`show_save_status` from `#lib/show_save_status.ts` connects the saver to the status bar at the bottom of the app. For every save, the status bar shows `Saving…` and then the time of the save or the error. The error can come from `start_save()`, `send`, or `commit`. The screen gets `status_bar` from the context in `resolve`.
+
+A screen that saves on an interval uses `form_queue_auto_saver` from `#lib/form_queue_auto_saver.svelte.ts` in place of `form_saver`, with the same arguments. It also needs this line in the instance script:
+
+```ts
+export const can_leave_state = untrack(() => can_leave_when_saved({ saver, save_then_leave_screen }))
+```
+
+`can_leave_when_saved` comes from `#lib/routing/can_leave_when_saved.ts`. When the user leaves with unsaved changes through Back or a link, the app saves first. Then it goes to the destination that the user asked for.
+
+A screen that stays open after a save passes submit straight through:
 
 ```svelte
 <form onsubmit={saver.on_submit}>
 ```
 
+A screen that leaves after a save uses `save_then_leave_screen`. The screen gets it from the context in `resolve`:
+
+```ts
+const on_submit = (event: SubmitEvent) => {
+	event.preventDefault()
+	void save_then_leave_screen.run(saver.save, () => asr.go(`app.menu.home`))
+}
+```
+
+`save_then_leave_screen.run(save, leave)` freezes the whole screen, saves, and then calls `leave`. When the save fails, the status bar shows the error, the screen works again, and `leave` does not run. The promise that `run` returns never rejects. Use `save_then_leave_screen.run` for every control that saves and then goes to another screen.
+
 The screen does no reshaping, no conversion, and no validation. If submit needs a spread, a ternary, or a `.trim()`, that logic belongs in a child or in the form object.
 
 ### 4. Validate with the browser
 
-No hand-written checks in submit. Put `required` on the inputs. The form's submit does not fire until the browser is satisfied. A failed save sets `saver.error_message` and rejects the promise that `saver.save()` returns. Render the message with `<ErrorMessage error={saver.error_message} />` from `#component/ErrorMessage.svelte` and disable the submit button with `saver.saving`. To leave the screen after a save, chain on the promise: `saver.save_if_appropriate().then(go_back)`.
+No hand-written checks in submit. Put `required` on the inputs. The form's submit does not fire until the browser is satisfied. A failed save rejects the promise that `saver.save()` returns, and the status bar shows the error. The screen does not render save errors itself. On a screen that stays open after a save, disable the submit button with `saver.saving`. A screen that leaves does not need that, because `save_then_leave_screen` freezes it.
 
 ### 5. Markup and styling
 

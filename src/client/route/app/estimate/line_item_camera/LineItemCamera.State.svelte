@@ -1,6 +1,6 @@
 <script module lang="ts">
 	import { untrack } from 'svelte'
-	import { state_type, type StateResolve } from '#lib/client_type.ts'
+	import { state_type, type StateResolve } from '#lib/routing/client_type.ts'
 	import FixedVerticalLayout from '../FixedVerticalLayout.svelte'
 	import LineItemNavBar from '../LineItemNavBar.svelte'
 	import MarkUpPhoto from '../mark_up_photo/MarkUpPhoto.svelte'

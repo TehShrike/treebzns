@@ -1,5 +1,5 @@
 <script module lang="ts">
-	import { state_type, type StateResolve } from '#lib/client_type.ts'
+	import { state_type, type StateResolve } from '#lib/routing/client_type.ts'
 	import type { ClientQueryFn } from '#lib/client_query_fn.ts'
 	import AppScreen from '#component/AppScreen.svelte'
 	import LinkThatLooksLikeAButton from '#component/LinkThatLooksLikeAButton.svelte'

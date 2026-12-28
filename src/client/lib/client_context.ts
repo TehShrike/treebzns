@@ -4,13 +4,13 @@ import client_cache from './client_cache.svelte.ts'
 import f3tch from '#shared/f3tch.ts'
 import assert from '#shared/assert.ts'
 import create_session from './session.ts'
-import type { AsrTransitionState } from './asr_transition_state.svelte.ts'
-import type { AsrJoiningsAndLeavings } from './asr_joinings_and_leavings.ts'
+import type { AsrTransitionState } from './routing/asr_transition_state.svelte.ts'
+import type { AsrJoiningsAndLeavings } from './routing/asr_joinings_and_leavings.ts'
 import { create_photo_upload_queue } from './photo_upload_queue.svelte.ts'
 import { create_camera_service } from './camera_service/camera_service.svelte.ts'
 import { create_status_bar } from './status_bar.svelte.ts'
-import { create_save_then_leave_screen } from './save_then_leave_screen.svelte.ts'
-import { create_asr_states_being_left } from './asr_states_being_left.svelte.ts'
+import { create_save_then_leave_screen } from './routing/save_then_leave_screen.svelte.ts'
+import { create_asr_states_being_left } from './routing/asr_states_being_left.svelte.ts'
 
 const make_context = (transition_state: AsrTransitionState, state_joinings_and_leavings: AsrJoiningsAndLeavings<Context>) => {
 	const status_bar = create_status_bar()

@@ -1,6 +1,6 @@
 <script module lang="ts">
 	import { Temporal } from '@js-temporal/polyfill'
-	import { state_type, type StateResolve } from '#lib/client_type.ts'
+	import { state_type, type StateResolve } from '#lib/routing/client_type.ts'
 	import type { ClientQueryFn } from '#lib/client_query_fn.ts'
 	import ListInput from '#component/list_input/ListInput.svelte'
 	import ChevronLink from '#component/list_input/ChevronLink.svelte'

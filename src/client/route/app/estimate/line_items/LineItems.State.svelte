@@ -1,5 +1,5 @@
 <script module lang="ts">
-	import { state_type, type StateResolve } from '#lib/client_type.ts'
+	import { state_type, type StateResolve } from '#lib/routing/client_type.ts'
 	import FixedVerticalLayout from '../FixedVerticalLayout.svelte'
 	import AddButton from '#component/AddButton.svelte'
 	import LineItemCard from './LineItemCard.svelte'
@@ -8,7 +8,7 @@
 	import { loaded_line_item, type LineItemForm } from '../line_item_form.svelte.ts'
 	import form_queue_auto_saver from '#lib/form_queue_auto_saver.svelte.ts'
 	import show_save_status from '#lib/show_save_status.ts'
-	import can_leave_when_saved from '#lib/can_leave_when_saved.ts'
+	import can_leave_when_saved from '#lib/routing/can_leave_when_saved.ts'
 	import { validate_estimate_params } from '../estimate_params.ts'
 	import { select_project_with_line_items } from '#lib/generic_queries/project.ts'
 	import { select_work_types } from '#lib/generic_queries/work_type.ts'

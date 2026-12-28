@@ -1,5 +1,5 @@
 <script module lang="ts">
-	import { state_type, type StateResolve } from '#lib/client_type.ts'
+	import { state_type, type StateResolve } from '#lib/routing/client_type.ts'
 	import AppScreen from '#component/AppScreen.svelte'
 	import ClientSelector from './ClientSelector.svelte'
 	import AddressSelector from './AddressSelector.svelte'

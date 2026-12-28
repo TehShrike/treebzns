@@ -1,9 +1,9 @@
 <script module lang="ts">
-	import { state_type, type StateResolve } from '#lib/client_type.ts'
+	import { state_type, type StateResolve } from '#lib/routing/client_type.ts'
 	import type { ClientQueryFn } from '#lib/client_query_fn.ts'
 	import FixedVerticalLayout from '../FixedVerticalLayout.svelte'
 	import LinkThatLooksLikeAButton from '#component/LinkThatLooksLikeAButton.svelte'
-	import redirect_resolve_to from '#lib/redirect_resolve_to.ts'
+	import redirect_resolve_to from '#lib/routing/redirect_resolve_to.ts'
 	import { select_line_items } from '../select_line_items.ts'
 	import { asr_state as estimate_asr_state } from '../Estimate.State.svelte'
 	import query_builder from '#shared/sql_request/typed_query_builder.ts'

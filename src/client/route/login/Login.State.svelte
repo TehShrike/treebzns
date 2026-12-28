@@ -1,6 +1,6 @@
 <script module lang="ts">
-	import { state_type, type StateResolve } from '#lib/client_type.ts'
-	import redirect_resolve_to from '#lib/redirect_resolve_to.ts'
+	import { state_type, type StateResolve } from '#lib/routing/client_type.ts'
+	import redirect_resolve_to from '#lib/routing/redirect_resolve_to.ts'
 
 	const redirect_to_state = 'app'
 
