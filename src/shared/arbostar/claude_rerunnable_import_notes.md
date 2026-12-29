@@ -176,8 +176,8 @@ employees can't log in anyway (empty `password_hash`).
 
 ## Test company
 
-Local dev use `company_id 9` (created July 2026), for exercising the
-import. Test with `dotenv -- node scripts/import_arbostar_export.ts --company_id 9`.
+Local dev use `company_id 10` (created October 2026), for exercising the
+import. Test with `dotenv -- node scripts/import_arbostar_export.ts --company_id 10`.
 
 ## Related decisions already made
 

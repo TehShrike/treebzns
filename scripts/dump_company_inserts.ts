@@ -3,7 +3,7 @@
 // deletes the company's rows per table and re-inserts them, capped at 100 rows per
 // INSERT. Run with the same env vars as the other db scripts:
 //
-//   pnpm exec dotenv -- node scripts/dump_company_inserts.ts --company_id 9
+//   pnpm exec dotenv -- node scripts/dump_company_inserts.ts --company_id 10
 
 import { writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'

@@ -49,7 +49,7 @@ Find the company id (the company that holds the imported ArboStar data — it ha
 pnpm exec dotenv -- sh -c 'mysql -h "$MYSQL_HOST" -P "$MYSQL_PORT" -u "$MYSQL_USER" -p"$MYSQL_PASS" "$MYSQL_DB" -e "SELECT company_id, COUNT(*) FROM client GROUP BY company_id"'
 ```
 
-Then run the import (company_id 9 as of August 2026):
+Then run the import (company_id 10 as of December 2026):
 
 ```sh
 pnpm exec dotenv -- node scripts/import_arbostar_export.ts --company_id <id>
