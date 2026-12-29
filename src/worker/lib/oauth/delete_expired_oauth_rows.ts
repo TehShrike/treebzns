@@ -5,6 +5,7 @@ import { map } from '#shared/array.ts'
 import make_write_helper from '#shared/mysql/write_helper.ts'
 import query_builder from '#shared/sql_request/typed_query_builder.ts'
 import safe_select_query_builder from '#shared/treebzns_db/safe_select_query_builder.ts'
+import type { GrantResult } from './issue_oauth_token.ts'
 
 const MAX_ROWS_PER_TABLE = 100n
 const USED_CODE_RETENTION_SECONDS = 600
@@ -12,16 +13,19 @@ const USED_CODE_RETENTION_SECONDS = 600
 const to_mysql_datetime = (instant: Temporal.Instant): string =>
 	instant.toString({ smallestUnit: 'second' }).replace('T', ' ').replace('Z', '')
 
-export default async (mysql: MysqlHelpersObject): Promise<void> => {
+const delete_expired_oauth_rows = async (company_id: bigint, mysql: MysqlHelpersObject): Promise<void> => {
 	const now = Temporal.Now.instant()
-	const write_helper = make_write_helper({ connection: mysql.connection, company_id: null })
+	const write_helper = make_write_helper({ connection: mysql.connection, company_id })
 
 	const expired_code_query = query_builder<Schema>()
 		.from('oauth_authorization_code')
-		.where(q => q.comparison(
-			'oauth_authorization_code.expires_at',
-			'<',
-			{ value: to_mysql_datetime(now.subtract({ seconds: USED_CODE_RETENTION_SECONDS })) },
+		.where(q => q.and(
+			q.comparison('oauth_authorization_code.company_id', '=', { value: company_id }),
+			q.comparison(
+				'oauth_authorization_code.expires_at',
+				'<',
+				{ value: to_mysql_datetime(now.subtract({ seconds: USED_CODE_RETENTION_SECONDS })) },
+			),
 		))
 		.select(() => ['oauth_authorization_code.oauth_authorization_code_id'])
 		.limit(MAX_ROWS_PER_TABLE)
@@ -38,7 +42,10 @@ export default async (mysql: MysqlHelpersObject): Promise<void> => {
 
 	const expired_token_query = query_builder<Schema>()
 		.from('oauth_token')
-		.where(q => q.comparison('oauth_token.refresh_token_expires_at', '<', { value: to_mysql_datetime(now) }))
+		.where(q => q.and(
+			q.comparison('oauth_token.company_id', '=', { value: company_id }),
+			q.comparison('oauth_token.refresh_token_expires_at', '<', { value: to_mysql_datetime(now) }),
+		))
 		.select(() => ['oauth_token.oauth_token_id'])
 		.limit(MAX_ROWS_PER_TABLE)
 		.build()
@@ -52,3 +59,13 @@ export default async (mysql: MysqlHelpersObject): Promise<void> => {
 		values_per_batch: Number(MAX_ROWS_PER_TABLE),
 	})
 }
+
+// Runs after the grant commits, and only logs a failure, so that cleanup cannot fail a token request.
+export const delete_expired_oauth_rows_after = async (grant_result: GrantResult, mysql: MysqlHelpersObject): Promise<GrantResult> => {
+	if (grant_result.granted) {
+		await delete_expired_oauth_rows(grant_result.company_id, mysql).catch(error => console.error(error))
+	}
+	return grant_result
+}
+
+export default delete_expired_oauth_rows

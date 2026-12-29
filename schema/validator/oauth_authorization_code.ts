@@ -4,6 +4,7 @@ import { is_temporal_instant } from '#shared/value_validators.ts'
 
 export const validator_object = {
 	oauth_authorization_code_id: jv.is_bigint,
+	company_id: jv.is_bigint,
 	code_hash: jv.is_string,
 	oauth_client_id: jv.is_string,
 	oauth_client_name: jv.is_string,

@@ -68,9 +68,9 @@ export const show_authorize_page = async (arg: Argument): Promise<Response> => {
 }
 
 type Approver = {
-	employee_id: bigint
+	employee: Pick<DbEmployee, 'employee_id' | 'company_id'>
 } | {
-	employee_id: null
+	employee: null
 	error_message: string
 }
 
@@ -78,18 +78,18 @@ type Approver = {
 // The approver must be that same employee, so a session that changed after the page loaded does not count.
 const get_approver = async (params: URLSearchParams, session: Session | null, mysql: MysqlHelpersObject): Promise<Approver> => {
 	if (session !== null && session.employee.employee_id.toString() === params.get('signed_in_employee_id')) {
-		return { employee_id: session.employee.employee_id }
+		return { employee: session.employee }
 	}
 
 	const email_or_login_name = params.get('email_or_login_name') ?? ''
 	if (email_or_login_name === '') {
-		return { employee_id: null, error_message: 'Your sign-in changed. Review this request and approve it again.' }
+		return { employee: null, error_message: 'Your sign-in changed. Review this request and approve it again.' }
 	}
 
 	const employee = await verify_employee_credentials({ email_or_login_name, password: params.get('password') ?? '' }, mysql)
 	return employee === null
-		? { employee_id: null, error_message: 'The email, login name, or password is not correct.' }
-		: { employee_id: employee.employee_id }
+		? { employee: null, error_message: 'The email, login name, or password is not correct.' }
+		: { employee }
 }
 
 export const submit_authorize_page = async (arg: Argument): Promise<Response> => {
@@ -114,7 +114,7 @@ export const submit_authorize_page = async (arg: Argument): Promise<Response> =>
 	const session = await validate_session(request, mysql)
 	const approver = await get_approver(params, session, mysql)
 
-	if (approver.employee_id === null) {
+	if (approver.employee === null) {
 		return html_response(authorize_page({
 			oauth_client_name: client.oauth_client_name,
 			authorization_request,
@@ -128,7 +128,8 @@ export const submit_authorize_page = async (arg: Argument): Promise<Response> =>
 	const code = await create_authorization_code({
 		...oauth_authorization_code,
 		oauth_client_name: client.oauth_client_name,
-		employee_id: approver.employee_id,
+		employee_id: approver.employee.employee_id,
+		company_id: approver.employee.company_id,
 	}, mysql)
 
 	return redirect_to_client(authorization_request, public_origin, ['code', code])

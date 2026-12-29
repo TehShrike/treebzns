@@ -89,3 +89,15 @@ test('the example in the description is a query the tool accepts', async () => {
 
 	assert.equal(queries.length, 1)
 })
+
+test('the query tool accepts a function in group_by when it has alias and table_identifier, as the input schema says', async () => {
+	const { tool_context, queries } = tool_context_returning([])
+	const count = { type: 'function', function: 'COUNT', arguments: [], alias: 'total', table_identifier: 'c' }
+	const is_null = { type: 'function', function: 'IS NULL', arguments: [{ type: 'column reference', table_identifier: 'c', column: 'notes' }] }
+
+	await query_tool.run({ select: [count], from, group_by: [{ ...is_null, alias: 'has_no_notes', table_identifier: 'c' }] }, tool_context)
+	assert.equal(queries.length, 1)
+
+	await assert.rejects(query_tool.run({ select: [count], from, group_by: [is_null] }, tool_context), /query\.group_by/)
+	assert.match(JSON.stringify(query_tool.input_schema), /a \\"function\\" with \\"alias\\" and \\"table_identifier\\" as in select/)
+})

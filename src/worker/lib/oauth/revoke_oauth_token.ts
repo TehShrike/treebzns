@@ -6,10 +6,10 @@ import safe_select_query_builder from '#shared/treebzns_db/safe_select_query_bui
 import { sha256_hex } from './token_hash.ts'
 
 export const revoke_oauth_token_family = async (
-	oauth_authorization_code_id: bigint,
+	{ company_id, oauth_authorization_code_id }: Pick<DbOauthToken, 'company_id' | 'oauth_authorization_code_id'>,
 	mysql: MysqlHelpersObject,
 ): Promise<void> => {
-	await make_write_helper({ connection: mysql.connection, company_id: null }).update({
+	await make_write_helper({ connection: mysql.connection, company_id }).update({
 		table_name: 'oauth_token',
 		column: 'oauth_authorization_code_id',
 		value: oauth_authorization_code_id,
@@ -33,6 +33,7 @@ export default async ({ token, oauth_client_id }: Argument, mysql: MysqlHelpersO
 		))
 		.select(() => [
 			'oauth_token.oauth_token_id',
+			'oauth_token.company_id',
 			'oauth_token.oauth_authorization_code_id',
 			'oauth_token.oauth_client_id',
 			'oauth_token.refresh_token_hash',
@@ -46,9 +47,9 @@ export default async ({ token, oauth_client_id }: Argument, mysql: MysqlHelpersO
 	if (oauth_client_id !== null && oauth_client_id !== oauth_token.oauth_client_id) return
 
 	if (oauth_token.refresh_token_hash === token_hash) {
-		await revoke_oauth_token_family(oauth_token.oauth_authorization_code_id, mysql)
+		await revoke_oauth_token_family(oauth_token, mysql)
 	} else {
-		await make_write_helper({ connection: mysql.connection, company_id: null }).update({
+		await make_write_helper({ connection: mysql.connection, company_id: oauth_token.company_id }).update({
 			table_name: 'oauth_token',
 			column: 'oauth_token_id',
 			value: oauth_token.oauth_token_id,

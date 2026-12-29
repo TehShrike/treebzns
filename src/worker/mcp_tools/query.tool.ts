@@ -132,7 +132,7 @@ const input_schema = {
 		},
 		group_by: {
 			type: 'array',
-			description: 'Each item is a "column reference" or a "function" without alias and table_identifier.',
+			description: 'Each item is a "column reference", or a "function" with "alias" and "table_identifier" as in select.',
 			items: { type: 'object' },
 		},
 		having: grouping('Comparisons on the grouped result. Each side of a comparison is { "type": "alias reference", "alias": a select name } or a "user provided value".'),

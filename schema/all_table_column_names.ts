@@ -305,6 +305,7 @@ export const migration = {
 
 export const oauth_authorization_code = {
 	oauth_authorization_code_id: 'oauth_authorization_code_id',
+	company_id: 'company_id',
 	code_hash: 'code_hash',
 	oauth_client_id: 'oauth_client_id',
 	oauth_client_name: 'oauth_client_name',
@@ -320,6 +321,7 @@ export const oauth_authorization_code = {
 
 export const oauth_token = {
 	oauth_token_id: 'oauth_token_id',
+	company_id: 'company_id',
 	oauth_authorization_code_id: 'oauth_authorization_code_id',
 	oauth_client_id: 'oauth_client_id',
 	oauth_client_name: 'oauth_client_name',

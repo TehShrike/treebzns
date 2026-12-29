@@ -17,6 +17,7 @@ export type TokenResponse = {
 export type GrantResult = {
 	granted: true
 	token_response: TokenResponse
+	company_id: bigint
 } | {
 	granted: false
 	error_description: string
@@ -24,14 +25,14 @@ export type GrantResult = {
 
 export const grant_denied = (error_description: string): GrantResult => ({ granted: false, error_description })
 
-type Argument = Pick<DbOauthToken, 'oauth_authorization_code_id' | 'oauth_client_id' | 'oauth_client_name' | 'employee_id' | 'scope' | 'resource'>
+type Argument = Pick<DbOauthToken, 'company_id' | 'oauth_authorization_code_id' | 'oauth_client_id' | 'oauth_client_name' | 'employee_id' | 'scope' | 'resource'>
 
-export default async (oauth_token: Argument, mysql: MysqlHelpersObject): Promise<TokenResponse> => {
+export default async ({ company_id, ...oauth_token }: Argument, mysql: MysqlHelpersObject): Promise<TokenResponse> => {
 	const access_token = generate_random_token()
 	const refresh_token = generate_random_token()
 	const now = Temporal.Now.instant()
 
-	await make_write_helper({ connection: mysql.connection, company_id: null }).insert('oauth_token', {
+	await make_write_helper({ connection: mysql.connection, company_id }).insert('oauth_token', {
 		...oauth_token,
 		access_token_hash: sha256_hex(access_token),
 		access_token_expires_at: now.add({ seconds: ACCESS_TOKEN_TTL_SECONDS }),

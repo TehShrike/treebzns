@@ -372,6 +372,7 @@ CREATE TABLE `migration` (
 
 CREATE TABLE `oauth_authorization_code` (
   `oauth_authorization_code_id` int unsigned NOT NULL AUTO_INCREMENT,
+  `company_id` int unsigned NOT NULL,
   `code_hash` char(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL,
   `oauth_client_id` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL,
   `oauth_client_name` varchar(200) COLLATE utf8mb4_general_ci NOT NULL DEFAULT '',
@@ -384,11 +385,13 @@ CREATE TABLE `oauth_authorization_code` (
   `used_at` datetime DEFAULT NULL,
   `created_at` datetime NOT NULL DEFAULT (utc_timestamp()),
   PRIMARY KEY (`oauth_authorization_code_id`),
-  UNIQUE KEY `uq_oauth_authorization_code_hash` (`code_hash`)
+  UNIQUE KEY `uq_oauth_authorization_code_hash` (`code_hash`),
+  KEY `idx_oauth_authorization_code_company` (`company_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 CREATE TABLE `oauth_token` (
   `oauth_token_id` int unsigned NOT NULL AUTO_INCREMENT,
+  `company_id` int unsigned NOT NULL,
   `oauth_authorization_code_id` int unsigned NOT NULL,
   `oauth_client_id` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL,
   `oauth_client_name` varchar(200) COLLATE utf8mb4_general_ci NOT NULL DEFAULT '',
@@ -407,7 +410,8 @@ CREATE TABLE `oauth_token` (
   UNIQUE KEY `uq_oauth_token_access_hash` (`access_token_hash`),
   UNIQUE KEY `uq_oauth_token_refresh_hash` (`refresh_token_hash`),
   KEY `idx_oauth_token_code` (`oauth_authorization_code_id`),
-  KEY `idx_oauth_token_employee` (`employee_id`)
+  KEY `idx_oauth_token_employee` (`employee_id`),
+  KEY `idx_oauth_token_company` (`company_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 CREATE TABLE `payment` (

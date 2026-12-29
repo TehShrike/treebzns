@@ -37,10 +37,10 @@ const refresh_token_grant = async (params: URLSearchParams, mysql: MysqlHelpersO
 	return refresh_oauth_token({ refresh_token, oauth_client_id, resource: params.get('resource') }, mysql)
 }
 
-const grants: Record<string, (params: URLSearchParams, mysql: MysqlHelpersObject) => Promise<GrantOutcome>> = {
-	authorization_code: authorization_code_grant,
-	refresh_token: refresh_token_grant,
-}
+const grants = new Map<string, (params: URLSearchParams, mysql: MysqlHelpersObject) => Promise<GrantOutcome>>([
+	['authorization_code', authorization_code_grant],
+	['refresh_token', refresh_token_grant],
+])
 
 type Argument = {
 	request: Request
@@ -53,7 +53,7 @@ export default async ({ request, mysql }: Argument): Promise<Response> => {
 		return oauth_error_response({ error: 'invalid_request', error_description: 'The request body must be application/x-www-form-urlencoded' })
 	}
 
-	const grant = grants[params.get('grant_type') ?? '']
+	const grant = grants.get(params.get('grant_type') ?? '')
 	if (grant === undefined) {
 		return oauth_error_response({ error: 'unsupported_grant_type', error_description: 'grant_type must be "authorization_code" or "refresh_token"' })
 	}

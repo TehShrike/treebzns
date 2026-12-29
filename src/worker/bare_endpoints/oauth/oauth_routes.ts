@@ -51,7 +51,7 @@ const make_routes = (protected_resource: ProtectedResource) => {
 }
 
 const respond = async ({ methods, server_error_response }: Route, arg: Argument): Promise<Response> => {
-	const handler = methods[arg.request.method]
+	const handler = Object.hasOwn(methods, arg.request.method) ? methods[arg.request.method] : undefined
 	if (handler === undefined) {
 		return response({ status: 405, headers: { Allow: Object.keys(methods).join(', ') } })
 	}

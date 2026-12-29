@@ -7,7 +7,7 @@ import make_write_helper from '#shared/mysql/write_helper.ts'
 import { fns } from '#shared/sql_request/mysql_function.ts'
 import query_builder from '#shared/sql_request/typed_query_builder.ts'
 import safe_select_query_builder from '#shared/treebzns_db/safe_select_query_builder.ts'
-import delete_expired_oauth_rows from './delete_expired_oauth_rows.ts'
+import { delete_expired_oauth_rows_after } from './delete_expired_oauth_rows.ts'
 import issue_oauth_token, { grant_denied, type GrantResult } from './issue_oauth_token.ts'
 import resource_matches from './resource_matches.ts'
 import { revoke_oauth_token_family } from './revoke_oauth_token.ts'
@@ -22,7 +22,7 @@ type Argument = {
 }
 
 // Every outcome returns a value. A thrown error would roll back the revocation that a replayed code triggers.
-export default ({ code, oauth_client_id, redirect_uri, code_verifier, resource }: Argument, mysql: MysqlHelpersObject): Promise<GrantResult> =>
+const exchange_in_transaction = ({ code, oauth_client_id, redirect_uri, code_verifier, resource }: Argument, mysql: MysqlHelpersObject): Promise<GrantResult> =>
 	transaction(mysql.connection, async transaction_connection => {
 		const transaction_mysql = make_mysql_helpers_object(transaction_connection)
 
@@ -31,6 +31,7 @@ export default ({ code, oauth_client_id, redirect_uri, code_verifier, resource }
 			.where(q => q.comparison('oauth_authorization_code.code_hash', '=', { value: sha256_hex(code) }))
 			.select(() => [
 				'oauth_authorization_code.oauth_authorization_code_id',
+				'oauth_authorization_code.company_id',
 				'oauth_authorization_code.oauth_client_id',
 				'oauth_authorization_code.oauth_client_name',
 				'oauth_authorization_code.employee_id',
@@ -48,9 +49,10 @@ export default ({ code, oauth_client_id, redirect_uri, code_verifier, resource }
 		if (row === null) return grant_denied('The authorization code is not valid')
 
 		const { oauth_authorization_code } = code_query.positional_row_to_named(row)
+		const { company_id } = oauth_authorization_code
 
 		if (oauth_authorization_code.used_at !== null) {
-			await revoke_oauth_token_family(oauth_authorization_code.oauth_authorization_code_id, transaction_mysql)
+			await revoke_oauth_token_family(oauth_authorization_code, transaction_mysql)
 			return grant_denied('The authorization code was already used')
 		}
 
@@ -74,7 +76,7 @@ export default ({ code, oauth_client_id, redirect_uri, code_verifier, resource }
 			return grant_denied('code_verifier does not match the code challenge')
 		}
 
-		await make_write_helper({ connection: transaction_connection, company_id: null }).update({
+		await make_write_helper({ connection: transaction_connection, company_id }).update({
 			table_name: 'oauth_authorization_code',
 			column: 'oauth_authorization_code_id',
 			value: oauth_authorization_code.oauth_authorization_code_id,
@@ -82,6 +84,7 @@ export default ({ code, oauth_client_id, redirect_uri, code_verifier, resource }
 		})
 
 		const token_response = await issue_oauth_token({
+			company_id,
 			oauth_authorization_code_id: oauth_authorization_code.oauth_authorization_code_id,
 			oauth_client_id: oauth_authorization_code.oauth_client_id,
 			oauth_client_name: oauth_authorization_code.oauth_client_name,
@@ -90,7 +93,8 @@ export default ({ code, oauth_client_id, redirect_uri, code_verifier, resource }
 			resource: oauth_authorization_code.resource,
 		}, transaction_mysql)
 
-		await delete_expired_oauth_rows(transaction_mysql)
-
-		return { granted: true, token_response }
+		return { granted: true, token_response, company_id }
 	})
+
+export default async (arg: Argument, mysql: MysqlHelpersObject): Promise<GrantResult> =>
+	delete_expired_oauth_rows_after(await exchange_in_transaction(arg, mysql), mysql)
