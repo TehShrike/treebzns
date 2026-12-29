@@ -4,19 +4,17 @@ import jv from '#shared/json_validator.ts'
 import object_keys from '#shared/object_keys.ts'
 import safe_select_query_builder from '#shared/treebzns_db/safe_select_query_builder.ts'
 import { blacklisted_tables, non_tenanted_table_names } from '#shared/treebzns_db/tenanted_query_builder.ts'
-import { read_only_annotations, type McpTool } from '#lib/mcp/mcp_tool.ts'
+import { mcp_tool, parse_with_validator, read_only_annotations } from '#lib/mcp/mcp_tool.ts'
 
 const arguments_validator = jv.object({
 	tables: jv.optional(jv.array(jv.is_string)),
 })
 
+const parse_arguments = parse_with_validator(arguments_validator)
+
 const blacklisted_table_set = new Set<string>(blacklisted_tables)
 
-export const get_schema = (tool_arguments: unknown) => {
-	if (!arguments_validator.is_valid(tool_arguments)) {
-		throw new Error(arguments_validator.get_messages(tool_arguments, 'arguments').join(', '))
-	}
-
+export const get_schema = (tool_arguments: { tables?: string[] }) => {
 	const allowed_columns = safe_select_query_builder.get_allowed_columns()
 	const readable_table_names = filter(object_keys(allowed_columns), table_name => !blacklisted_table_set.has(table_name))
 	const requested_table_names = tool_arguments.tables ?? readable_table_names
@@ -32,7 +30,7 @@ export const get_schema = (tool_arguments: unknown) => {
 	}
 }
 
-const get_schema_tool: McpTool = {
+const get_schema_tool = mcp_tool({
 	name: 'get_schema',
 	title: 'Get database schema',
 	description: 'Lists the tables and columns that the query tool can read. Pass "tables" to list only some tables. '
@@ -50,7 +48,8 @@ const get_schema_tool: McpTool = {
 		additionalProperties: false,
 	},
 	annotations: read_only_annotations,
+	parse: parse_arguments,
 	run: async tool_arguments => get_schema(tool_arguments),
-}
+})
 
 export default get_schema_tool

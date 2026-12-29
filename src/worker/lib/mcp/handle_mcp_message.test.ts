@@ -8,17 +8,18 @@ const tool_context = { max_execution_time_ms: 5000n } as McpToolContext
 const server_info = { name: 'test server', version: '1.2.3' }
 const instructions = 'Call echo first.'
 
-const echo_tool: McpTool = {
+const echo_tool: McpTool<unknown> = {
 	name: 'echo',
 	title: 'Echo',
 	description: 'Returns its arguments and the max execution time',
 	required_scope: 'query:read',
 	input_schema: { type: 'object' },
 	annotations: read_only_annotations,
+	parse: tool_arguments => tool_arguments,
 	run: async (tool_arguments, { max_execution_time_ms }) => ({ tool_arguments, max_execution_time_ms: Number(max_execution_time_ms) }),
 }
 
-const failing_tool: McpTool = {
+const failing_tool: McpTool<unknown> = {
 	...echo_tool,
 	name: 'fail',
 	run: async () => {
@@ -26,10 +27,18 @@ const failing_tool: McpTool = {
 	},
 }
 
-const admin_tool: McpTool = { ...echo_tool, name: 'admin', required_scope: 'admin:write' }
+const admin_tool: McpTool<unknown> = { ...echo_tool, name: 'admin', required_scope: 'admin:write' }
+
+const unparseable_tool: McpTool<unknown> = {
+	...echo_tool,
+	name: 'unparseable',
+	parse: () => {
+		throw new Error('"arguments.a" is not a string')
+	},
+}
 
 const handle = (message: unknown, scope = 'query:read') =>
-	handle_mcp_message({ message, tools: [echo_tool, failing_tool, admin_tool], scope, tool_context, server_info, instructions })
+	handle_mcp_message({ message, tools: [echo_tool, failing_tool, admin_tool, unparseable_tool], scope, tool_context, server_info, instructions })
 
 const request = (method: string, params?: unknown) => ({ jsonrpc: '2.0', id: 1, method, ...(params === undefined ? {} : { params }) })
 
@@ -73,7 +82,7 @@ test('tools/list returns each tool with its input schema and annotations', async
 
 	assert.ok(result.type === 'response' && 'result' in result.response)
 	const { tools } = result.response.result as { tools: Record<string, unknown>[] }
-	assert.equal(tools.length, 3)
+	assert.equal(tools.length, 4)
 	assert.deepEqual(tools[0], {
 		name: 'echo',
 		title: 'Echo',
@@ -108,6 +117,13 @@ test('tools/call returns a tool error as an isError result with the message and 
 
 	assert.ok(result.type === 'response' && 'result' in result.response)
 	assert.deepEqual(result.response.result, { content: [{ type: 'text', text: 'Unknown column "nope"' }], isError: true })
+})
+
+test('tools/call returns a parse error as an isError result and does not run the tool', async () => {
+	const result = await handle(request('tools/call', { name: 'unparseable', arguments: { a: 1 } }))
+
+	assert.ok(result.type === 'response' && 'result' in result.response)
+	assert.deepEqual(result.response.result, { content: [{ type: 'text', text: '"arguments.a" is not a string' }], isError: true })
 })
 
 test('tools/call with an unknown tool or no tool name is an invalid params error', async () => {

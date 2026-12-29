@@ -54,7 +54,7 @@ const error_message = (error: unknown): string => error instanceof Error ? error
 
 type Argument = {
 	message: unknown
-	tools: readonly McpTool[]
+	tools: readonly McpTool<any>[]
 	scope: string
 	tool_context: McpToolContext
 	server_info: { name: string, version: string }
@@ -76,7 +76,7 @@ const call_tool = async (id: JsonRpcId, params: unknown, { tools, scope, tool_co
 	}
 
 	try {
-		const result = await tool.run(params.arguments ?? {}, tool_context)
+		const result = await tool.run(tool.parse(params.arguments ?? {}), tool_context)
 		return success_result(id, { content: text_content(JSON.stringify(result)) })
 	} catch (error) {
 		return success_result(id, { content: text_content(error_message(error)), isError: true })

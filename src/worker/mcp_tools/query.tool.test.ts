@@ -26,6 +26,9 @@ const tool_context_returning = (rows: unknown[][]) => {
 	return { tool_context, queries }
 }
 
+const run_query = async (tool_arguments: unknown, tool_context: McpToolContext) =>
+	query_tool.run(query_tool.parse(tool_arguments), tool_context)
+
 const select = [
 	{ type: 'column reference', table_identifier: 'c', column: 'client_id' },
 	{ type: 'column reference', table_identifier: 'c', column: 'created_at' },
@@ -42,7 +45,7 @@ test('the query tool is read-only and needs the query:read scope', () => {
 test('the query tool runs a normalized query with the max execution time and formats its rows', async () => {
 	const { tool_context, queries } = tool_context_returning([[1n, Temporal.Instant.from('2026-03-04T05:06:07Z')]])
 
-	const result = await query_tool.run({ select, from, limit: 5 }, tool_context)
+	const result = await run_query({ select, from, limit: 5 }, tool_context)
 
 	assert.deepEqual(queries, [{
 		select,
@@ -61,17 +64,17 @@ test('the query tool runs a normalized query with the max execution time and for
 test('the query tool rejects a max execution time from the client', async () => {
 	const { tool_context, queries } = tool_context_returning([])
 
-	await assert.rejects(query_tool.run({ select, from, max_execution_time_ms: 999999 }, tool_context), /max_execution_time_ms/)
+	await assert.rejects(run_query({ select, from, max_execution_time_ms: 999999 }, tool_context), /max_execution_time_ms/)
 	assert.deepEqual(queries, [])
 })
 
 test('the query tool reports what the validator rejects and does not run the query', async () => {
 	const { tool_context, queries } = tool_context_returning([])
 
-	await assert.rejects(query_tool.run({ select, from: { table_name: 'client' } }, tool_context), /query\.from/)
-	await assert.rejects(query_tool.run({ select, from, limit: -1 }, tool_context), /positive bigint/)
-	await assert.rejects(query_tool.run({ select, from, for_update: true }, tool_context), /for_update is not allowed/)
-	await assert.rejects(query_tool.run(undefined, tool_context), /not an object/)
+	await assert.rejects(run_query({ select, from: { table_name: 'client' } }, tool_context), /arguments\.from/)
+	await assert.rejects(run_query({ select, from, limit: -1 }, tool_context), /positive bigint/)
+	await assert.rejects(run_query({ select, from, for_update: true }, tool_context), /for_update is not allowed/)
+	await assert.rejects(run_query(undefined, tool_context), /not an object/)
 	assert.deepEqual(queries, [])
 })
 
@@ -85,7 +88,7 @@ test('the example in the description is a query the tool accepts', async () => {
 	const { tool_context, queries } = tool_context_returning([])
 	const example = JSON.parse(query_tool.description.slice(query_tool.description.indexOf('{"select"')))
 
-	await query_tool.run(example, tool_context)
+	await run_query(example, tool_context)
 
 	assert.equal(queries.length, 1)
 })
@@ -95,9 +98,9 @@ test('the query tool accepts a function in group_by when it has alias and table_
 	const count = { type: 'function', function: 'COUNT', arguments: [], alias: 'total', table_identifier: 'c' }
 	const is_null = { type: 'function', function: 'IS NULL', arguments: [{ type: 'column reference', table_identifier: 'c', column: 'notes' }] }
 
-	await query_tool.run({ select: [count], from, group_by: [{ ...is_null, alias: 'has_no_notes', table_identifier: 'c' }] }, tool_context)
+	await run_query({ select: [count], from, group_by: [{ ...is_null, alias: 'has_no_notes', table_identifier: 'c' }] }, tool_context)
 	assert.equal(queries.length, 1)
 
-	await assert.rejects(query_tool.run({ select: [count], from, group_by: [is_null] }, tool_context), /query\.group_by/)
+	await assert.rejects(run_query({ select: [count], from, group_by: [is_null] }, tool_context), /arguments\.group_by/)
 	assert.match(JSON.stringify(query_tool.input_schema), /a \\"function\\" with \\"alias\\" and \\"table_identifier\\" as in select/)
 })

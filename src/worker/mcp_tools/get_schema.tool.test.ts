@@ -36,8 +36,8 @@ test('get_schema lists only the requested tables', () => {
 test('get_schema rejects a blacklisted or unknown table and arguments of the wrong shape', () => {
 	assert.throws(() => get_schema({ tables: ['oauth_token'] }), /Unknown tables: oauth_token/)
 	assert.throws(() => get_schema({ tables: ['client', 'nope'] }), /Unknown tables: nope/)
-	assert.throws(() => get_schema({ tables: 'client' }), /not an array/)
-	assert.throws(() => get_schema({ table: ['client'] }), /should not have a property named "table"/)
+	assert.throws(() => get_schema_tool.parse({ tables: 'client' }), /not an array/)
+	assert.throws(() => get_schema_tool.parse({ table: ['client'] }), /should not have a property named "table"/)
 })
 
 test('the get_schema tool is read-only and needs the query:read scope', async () => {

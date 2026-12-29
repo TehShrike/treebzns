@@ -1,5 +1,5 @@
 import { non_transactional_safe_select_query_validator } from '#shared/sql_request/query_requires_transaction.ts'
-import { read_only_annotations, type McpTool } from '#lib/mcp/mcp_tool.ts'
+import { mcp_tool, parse_with_validator, read_only_annotations } from '#lib/mcp/mcp_tool.ts'
 import format_query_result from './query_helper/format_query_result.ts'
 import normalize_query from './query_helper/normalize_query.ts'
 
@@ -183,7 +183,9 @@ const example_query = {
 	limit: 10,
 }
 
-const query_tool: McpTool = {
+const parse_query = parse_with_validator(non_transactional_safe_select_query_validator)
+
+const query_tool = mcp_tool({
 	name: 'query',
 	title: 'Query company data',
 	description: 'Runs one read-only SELECT, written as JSON, against the data of your company. '
@@ -193,15 +195,11 @@ const query_tool: McpTool = {
 	required_scope: 'query:read',
 	input_schema,
 	annotations: read_only_annotations,
-	run: async (tool_arguments, { select_builder, max_execution_time_ms }) => {
-		const query = normalize_query(tool_arguments)
-		if (!non_transactional_safe_select_query_validator.is_valid(query)) {
-			throw new Error(non_transactional_safe_select_query_validator.get_messages(query, 'query').join(', '))
-		}
-
+	parse: tool_arguments => parse_query(normalize_query(tool_arguments)),
+	run: async (query, { select_builder, max_execution_time_ms }) => {
 		const rows = await select_builder.get_raw_rows({ ...query, max_execution_time_ms })
 		return format_query_result(query, rows)
 	},
-}
+})
 
 export default query_tool
