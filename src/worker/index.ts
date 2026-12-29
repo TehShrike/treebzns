@@ -10,6 +10,10 @@ import session from './bare_endpoints/session.ts'
 import server_functions from './bare_endpoints/server_functions.ts'
 import project_image_upload, { project_image_upload_route } from './bare_endpoints/project_image/project_image_upload.ts'
 import project_image_file, { project_image_file_route } from './bare_endpoints/project_image/project_image_file.ts'
+import oauth_routes from './bare_endpoints/oauth/oauth_routes.ts'
+import mcp from './bare_endpoints/mcp.ts'
+import { mcp_path } from './lib/oauth/oauth_config.ts'
+import type { WithMysql } from './lib/with_mysql.ts'
 import { error_object_response } from './lib/response_helpers.ts'
 
 const server_function_route_prefix = '/api/fn/'
@@ -32,6 +36,16 @@ export default {
 		const { pathname, method } = Object.assign(new URL(request.url), { method: request.method })
 		isolate_request_count++
 		console.log(`[isolate] request ${isolate_request_count}, isolate age ${Math.round((Date.now() - isolate_started_at) / 1000)}s, ${method} ${pathname}`)
+
+		const with_mysql: WithMysql = fn => run_with_connection(env, fn)
+		const public_origin = env.PUBLIC_ORIGIN
+
+		const oauth_response = oauth_routes({ request, public_origin, with_mysql, fetch })
+		if (oauth_response !== null) {
+			return oauth_response
+		} else if (pathname === mcp_path) {
+			return mcp({ request, public_origin, with_mysql })
+		}
 
 		try {
 			if (method === 'POST' && pathname === '/api/create_company') {

@@ -24,6 +24,8 @@ import { invoice_line_item_validator, insertable_invoice_line_item_validator } f
 import { invoice_number_validator, insertable_invoice_number_validator } from './validator/invoice_number.ts'
 import { lead_source_validator, insertable_lead_source_validator } from './validator/lead_source.ts'
 import { migration_validator, insertable_migration_validator } from './validator/migration.ts'
+import { oauth_authorization_code_validator, insertable_oauth_authorization_code_validator } from './validator/oauth_authorization_code.ts'
+import { oauth_token_validator, insertable_oauth_token_validator } from './validator/oauth_token.ts'
 import { payment_validator, insertable_payment_validator } from './validator/payment.ts'
 import { payment_invoice_validator, insertable_payment_invoice_validator } from './validator/payment_invoice.ts'
 import { payment_method_validator, insertable_payment_method_validator } from './validator/payment_method.ts'
@@ -72,6 +74,8 @@ export const validators = {
 	invoice_number: invoice_number_validator,
 	lead_source: lead_source_validator,
 	migration: migration_validator,
+	oauth_authorization_code: oauth_authorization_code_validator,
+	oauth_token: oauth_token_validator,
 	payment: payment_validator,
 	payment_invoice: payment_invoice_validator,
 	payment_method: payment_method_validator,
@@ -121,6 +125,8 @@ export const insertable_validators = {
 	invoice_number: insertable_invoice_number_validator,
 	lead_source: insertable_lead_source_validator,
 	migration: insertable_migration_validator,
+	oauth_authorization_code: insertable_oauth_authorization_code_validator,
+	oauth_token: insertable_oauth_token_validator,
 	payment: insertable_payment_validator,
 	payment_invoice: insertable_payment_invoice_validator,
 	payment_method: insertable_payment_method_validator,

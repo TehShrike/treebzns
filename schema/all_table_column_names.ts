@@ -303,6 +303,39 @@ export const migration = {
 	ran_at: 'ran_at',
 } as const
 
+export const oauth_authorization_code = {
+	oauth_authorization_code_id: 'oauth_authorization_code_id',
+	code_hash: 'code_hash',
+	oauth_client_id: 'oauth_client_id',
+	oauth_client_name: 'oauth_client_name',
+	employee_id: 'employee_id',
+	redirect_uri: 'redirect_uri',
+	code_challenge: 'code_challenge',
+	scope: 'scope',
+	resource: 'resource',
+	expires_at: 'expires_at',
+	used_at: 'used_at',
+	created_at: 'created_at',
+} as const
+
+export const oauth_token = {
+	oauth_token_id: 'oauth_token_id',
+	oauth_authorization_code_id: 'oauth_authorization_code_id',
+	oauth_client_id: 'oauth_client_id',
+	oauth_client_name: 'oauth_client_name',
+	employee_id: 'employee_id',
+	scope: 'scope',
+	resource: 'resource',
+	access_token_hash: 'access_token_hash',
+	access_token_expires_at: 'access_token_expires_at',
+	refresh_token_hash: 'refresh_token_hash',
+	refresh_token_expires_at: 'refresh_token_expires_at',
+	rotated_at: 'rotated_at',
+	revoked: 'revoked',
+	created_at: 'created_at',
+	updated_at: 'updated_at',
+} as const
+
 export const payment = {
 	payment_id: 'payment_id',
 	company_id: 'company_id',
@@ -617,6 +650,8 @@ const all_table_column_names = {
 	invoice_number,
 	lead_source,
 	migration,
+	oauth_authorization_code,
+	oauth_token,
 	payment,
 	payment_invoice,
 	payment_method,

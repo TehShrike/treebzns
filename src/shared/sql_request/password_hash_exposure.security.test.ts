@@ -23,8 +23,10 @@ import * as assert from 'node:assert'
 import { safe_select_query_validator, type SafeSelectQuery } from './safe_select_query_validator.ts'
 import table_blacklist_validator from './table_blacklist_validator.ts'
 import safe_select_query_builder from '#shared/treebzns_db/safe_select_query_builder.ts'
+import { blacklisted_tables } from '#shared/treebzns_db/tenanted_query_builder.ts'
+import { for_each } from '#shared/array.ts'
 
-const blacklist_validator = table_blacklist_validator(['employee_session', 'migration'])
+const blacklist_validator = table_blacklist_validator(blacklisted_tables)
 
 // Run the validation gate exactly as the query endpoint does, returning the rejection messages
 // (empty array means the query would be accepted and executed).
@@ -189,4 +191,36 @@ test('password_hash cannot be pulled through a joined derived table', () => {
 	})
 	assert.ok(messages.length > 0, 'password_hash selected inside a joined derived table must be rejected')
 	assert.match(messages.join(', '), /password_hash/)
+})
+
+for_each(['oauth_authorization_code', 'oauth_token'], table_name => {
+	test(`${table_name} cannot be read through the query endpoint`, () => {
+		const messages = rejection_messages({
+			select: [{ type: 'column reference', table_identifier: 't', column: 'employee_id' }],
+			from: { table_name, alias: 't' },
+			joins: [],
+			where: null,
+			group_by: [],
+			order_by: [],
+			limit: null,
+			having: null,
+		})
+		assert.deepStrictEqual(messages, [`Table "${table_name}" is blacklisted`])
+	})
+
+	test(`${table_name} cannot be read through a join`, () => {
+		const messages = rejection_messages(employee_query({
+			joins: [{
+				table_name,
+				alias: 't',
+				on_clause: [{
+					type: 'comparison',
+					left: { type: 'column reference', table_identifier: 't', column: 'employee_id' },
+					comparator: '=',
+					right: { type: 'column reference', table_identifier: 'e', column: 'employee_id' },
+				}],
+			}],
+		}))
+		assert.deepStrictEqual(messages, [`Table "${table_name}" is blacklisted`])
+	})
 })

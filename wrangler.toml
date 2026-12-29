@@ -12,6 +12,7 @@ routes = [
 
 [vars]
 SPACES_REGION = "nyc3"
+PUBLIC_ORIGIN = "https://turbocedar.com"
 
 [assets]
 directory = "./src/public"
@@ -29,4 +30,4 @@ binding = "HYPERDRIVE"
 id = "6c4d2f438cc342c99416bc41f2d07115"
 
 [dev]
-host = "localhost"
+host = "127.0.0.1"

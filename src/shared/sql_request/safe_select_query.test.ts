@@ -1132,3 +1132,38 @@ test('the column blacklist argument typechecks column names against the table', 
 	// @ts-expect-error - "not_a_real_table" is not a table in the schema
 	make_safe_select_query_builder(test_schema, {}, { not_a_real_table: ['project_id'] })
 })
+
+test('safe_select_query: max_execution_time_ms adds an optimizer hint to the outer SELECT only', () => {
+	const q = typed_query_builder<TestSchema>()
+	const subquery = q.from('project AS p').select(() => ['p.project_id']).build()
+	const query = q.from({ subquery, alias: 'd' }).select(() => ['d.project_id']).build()
+
+	const { to_sql } = make_safe_select_query_builder(test_schema)
+	const { sql } = to_sql(query.query, { max_execution_time_ms: 5000 })
+
+	assert.strictEqual(sql, 'SELECT /*+ MAX_EXECUTION_TIME(5000) */ `d`.`project_id`\nFROM (\n\tSELECT `p`.`project_id`\n\tFROM `project` AS `p`\n) AS `d`')
+})
+
+test('safe_select_query: max_execution_time_ms must be a positive integer', () => {
+	const query = typed_query_builder<TestSchema>().from('project AS p').select(() => ['p.project_id']).build()
+	const { to_sql } = make_safe_select_query_builder(test_schema)
+
+	assert.throws(() => to_sql(query.query, { max_execution_time_ms: 0 }), /positive integer/)
+	assert.throws(() => to_sql(query.query, { max_execution_time_ms: 1.5 }), /positive integer/)
+	assert.throws(() => to_sql(query.query, { max_execution_time_ms: Infinity }), /positive integer/)
+})
+
+test('safe_select_query: get_allowed_columns applies the whitelist and the blacklist', () => {
+	const { get_allowed_columns } = make_safe_select_query_builder(
+		test_schema,
+		{ client: ['client_id', 'name', 'notes'] },
+		{ client: ['notes'], project_line_item: ['description'] },
+	)
+	const allowed_columns = get_allowed_columns()
+
+	assert.deepStrictEqual(Object.keys(allowed_columns), ['project', 'project_line_item', 'client'])
+	assert.deepStrictEqual(allowed_columns.client, ['client_id', 'name'])
+	assert.deepStrictEqual(allowed_columns.project, Object.keys(test_schema.project))
+	assert.strictEqual(some(allowed_columns.project_line_item ?? [], column => column === 'description'), false)
+	assert.strictEqual(some(allowed_columns.project_line_item ?? [], column => column === 'price'), true)
+})

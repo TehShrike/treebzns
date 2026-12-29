@@ -24,14 +24,15 @@ export type TransactionTenantedSelectBuilder = TenantedSelectBuilder<true>
 type Argument<MysqlConnection extends Connection = Connection> = {
 	company_id: bigint
 	mysql: MysqlHelpersObject<MysqlConnection>
+	max_execution_time_ms?: number | undefined
 }
 
 function make_tenanted_select_builder(
 	arg: Argument<TransactionConnection<Connection>>,
 ): TransactionTenantedSelectBuilder
 function make_tenanted_select_builder(arg: Argument): TenantedSelectBuilder
-function make_tenanted_select_builder({ company_id, mysql }: Argument): TenantedSelectBuilder<boolean> {
-	const to_tenanted_sql = tenanted_query_builder(company_id)
+function make_tenanted_select_builder({ company_id, mysql, max_execution_time_ms }: Argument): TenantedSelectBuilder<boolean> {
+	const to_tenanted_sql = tenanted_query_builder(company_id, { max_execution_time_ms })
 	const allows_transaction_required_queries = is_active_transaction_connection(mysql.connection)
 	const from = allows_transaction_required_queries
 		? query_builder<Schema>({ allow_transaction_required_queries: true }).from

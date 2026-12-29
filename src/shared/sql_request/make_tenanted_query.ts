@@ -19,7 +19,7 @@ const prep_tenant_function = <
 	non_tenanted_table_names,
 	column_name,
 }: {
-	non_tenanted_table_names: NonTenantedTableNames[]
+	non_tenanted_table_names: readonly NonTenantedTableNames[]
 	column_name: TenantColumn<ThisSchema, NonTenantedTableNames>
 }) => {
 	const non_tenanted_table_names_set = new Set<keyof ThisSchema>(non_tenanted_table_names)

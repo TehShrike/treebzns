@@ -24,6 +24,8 @@ const company_columns = [
 	`company.${company.round_line_item_estimates_to_nearest}`,
 ] as const
 
+export const session_select_columns = [...employee_columns, ...company_columns] as const
+
 export const parse_session_cookie = (request: Request): string | null => {
 	const cookie_header = request.headers.get('Cookie') ?? ''
 	for (const part of cookie_header.split(';')) {
@@ -45,7 +47,7 @@ const validate_session = async (request: Request, mysql: MysqlHelpersObject) => 
 			q.comparison('employee_session.identifier', '=', q.fn('UUID_TO_BIN', { value: session_identifier })),
 			q.comparison('employee_session.invalidated', '=', { value: 0 }),
 		))
-		.select(() => [...employee_columns, ...company_columns])
+		.select(() => session_select_columns)
 		.build()
 
 	const row = await mysql.query(safe_select_query_builder.to_sql(typed_query.query)).get_first_row()

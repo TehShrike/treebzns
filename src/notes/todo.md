@@ -20,7 +20,6 @@ Estimation/proposal concepts that needs to exist in the schema:
 - Delete photos
 - Undo deletions
 	- 🌟 Delete buttons should be undoable by default.  For the work item delete buttons, rather than the entire item disappearing, I would like it to be replaced with an empty row except for an "Undo delete" button on the right side, visually replacing the delete button.  The undelete/recreate information can be kept in memory, doesn't need to be persisted anywhere.  Work items created below the deleted item can start with a larger sort value than the deleted item, it's not a big deal to create a gap there.  Anything to clarify before implementing?
-		- 🌟 Need to display a status bar at the bottom when appropriate.  Should be a global module that you can send messages to from anywhere.
 - For everything in route/app/estimate, I would like the code to be able to import #estimate/line_item_form.svelte.ts rather than having to import ../line_item_form.svelte.ts
 - change_project_document class should not exist, at worst we should have a checkbox_label class, but the styles there seem so general that I wouldn't be surprised if there was something more general that should/does exist
 

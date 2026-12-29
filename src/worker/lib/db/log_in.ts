@@ -6,9 +6,12 @@ import { fns } from '#shared/sql_request/mysql_function.ts'
 import make_write_helper from '#shared/mysql/write_helper.ts'
 import type { Schema } from '#schema/types.ts'
 
-type LogInArg = {
+type Credentials = {
 	email_or_login_name: string
 	password: string
+}
+
+type LogInArg = Credentials & {
 	user_agent: string
 }
 
@@ -22,7 +25,10 @@ type LogInResult = {
 
 const failed_log_in_result: LogInResult = { logged_in: false, session_identifier: null }
 
-export const log_in = async ({ email_or_login_name, password, user_agent }: LogInArg, mysql: MysqlHelpersObject): Promise<LogInResult> => {
+export const verify_employee_credentials = async (
+	{ email_or_login_name, password }: Credentials,
+	mysql: MysqlHelpersObject,
+): Promise<Pick<DbEmployee, 'employee_id' | 'company_id'> | null> => {
 	const employee_query = query_builder<Schema>()
 		.from('employee')
 		.where(q => q.or(
@@ -40,7 +46,7 @@ export const log_in = async ({ email_or_login_name, password, user_agent }: LogI
 	const employee_row = await mysql.query(safe_select_query_builder.to_sql(employee_query.query)).get_first_row()
 
 	if (!employee_row) {
-		return failed_log_in_result
+		return null
 	}
 
 	const { employee } = employee_query.positional_row_to_named(employee_row)
@@ -48,7 +54,15 @@ export const log_in = async ({ email_or_login_name, password, user_agent }: LogI
 	const hash_buffer = await password_hash(password, employee.company_id, employee.number_of_password_hash_iterations)
 	const hash_hex = Array.from(new Uint8Array(hash_buffer)).map(b => b.toString(16).padStart(2, '0')).join('')
 
-	if (hash_hex !== employee.password_hash) {
+	return hash_hex === employee.password_hash
+		? { employee_id: employee.employee_id, company_id: employee.company_id }
+		: null
+}
+
+export const log_in = async ({ email_or_login_name, password, user_agent }: LogInArg, mysql: MysqlHelpersObject): Promise<LogInResult> => {
+	const employee = await verify_employee_credentials({ email_or_login_name, password }, mysql)
+
+	if (!employee) {
 		return failed_log_in_result
 	}
 

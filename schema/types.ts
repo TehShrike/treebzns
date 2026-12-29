@@ -25,6 +25,8 @@ export type Schema = {
 	invoice_number: DbInvoiceNumber
 	lead_source: DbLeadSource
 	migration: DbMigration
+	oauth_authorization_code: DbOauthAuthorizationCode
+	oauth_token: DbOauthToken
 	payment: DbPayment
 	payment_invoice: DbPaymentInvoice
 	payment_method: DbPaymentMethod
@@ -74,6 +76,8 @@ export type InsertableSchema = {
 	invoice_number: DbInsertableInvoiceNumber
 	lead_source: DbInsertableLeadSource
 	migration: DbInsertableMigration
+	oauth_authorization_code: DbInsertableOauthAuthorizationCode
+	oauth_token: DbInsertableOauthToken
 	payment: DbInsertablePayment
 	payment_invoice: DbInsertablePaymentInvoice
 	payment_method: DbInsertablePaymentMethod

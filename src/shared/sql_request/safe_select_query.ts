@@ -1,5 +1,7 @@
 import assert from '#shared/assert.ts'
-import { for_each, map } from '#shared/array.ts'
+import { filter, for_each, map } from '#shared/array.ts'
+import from_entries from '#shared/from_entries.ts'
+import object_keys from '#shared/object_keys.ts'
 import type {
 	ColumnReference,
 	UserProvidedValue,
@@ -273,6 +275,21 @@ const columns_by_table = <ThisSchema extends SchemaColumns>(column_list: ColumnL
 	),
 )
 
+export type ToSqlOptions = {
+	max_execution_time_ms?: number | undefined
+}
+
+const select_keyword = 'SELECT '
+
+const with_max_execution_time = (sql: string, max_execution_time_ms: number): string => {
+	assert(
+		Number.isSafeInteger(max_execution_time_ms) && max_execution_time_ms > 0,
+		`max_execution_time_ms is a positive integer`,
+	)
+	assert(sql.startsWith(select_keyword), `the query starts with SELECT`)
+	return `SELECT /*+ MAX_EXECUTION_TIME(${max_execution_time_ms}) */ ${sql.slice(select_keyword.length)}`
+}
+
 export const make_safe_select_query_builder = <ThisSchema extends SchemaColumns>(
 	schema: ThisSchema,
 	column_whitelist: ColumnList<ThisSchema> = {},
@@ -472,10 +489,25 @@ export const make_safe_select_query_builder = <ThisSchema extends SchemaColumns>
 		}
 	}
 
-	const to_sql = (query: SafeSelectQuery): { sql: string, values: any[] } => {
+	const to_sql = (query: SafeSelectQuery, { max_execution_time_ms }: ToSqlOptions = {}): { sql: string, values: any[] } => {
 		const { sql, parameters } = query_to_chunk(query)
-		return { sql, values: map(parameters, p => p.type === 'user provided value array' ? p.values : p.value) }
+		return {
+			sql: max_execution_time_ms === undefined ? sql : with_max_execution_time(sql, max_execution_time_ms),
+			values: map(parameters, p => p.type === 'user provided value array' ? p.values : p.value),
+		}
 	}
 
-	return { validate_table_and_column_names, to_sql }
+	const get_allowed_columns = (): Record<string, string[]> => from_entries(map(object_keys(schema), (table_name): [string, string[]] => {
+		const blacklisted_columns = blacklisted_columns_by_table.get(table_name)
+		const whitelisted_columns = whitelisted_columns_by_table.get(table_name)
+		return [
+			table_name,
+			filter(
+				Object.keys(schema[table_name] as ThisSchema[string]),
+				column => !blacklisted_columns?.has(column) && (whitelisted_columns === undefined || whitelisted_columns.has(column)),
+			),
+		]
+	}))
+
+	return { validate_table_and_column_names, to_sql, get_allowed_columns }
 }

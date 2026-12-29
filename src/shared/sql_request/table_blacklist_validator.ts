@@ -5,7 +5,7 @@ type SchemaColumns = {
 	[table_name in string]: unknown
 }
 
-export default <ThisSchema extends SchemaColumns>(blacklist: (keyof ThisSchema)[]) => {
+export default <ThisSchema extends SchemaColumns>(blacklist: readonly (keyof ThisSchema)[]) => {
 	const blacklist_set = new Set<keyof ThisSchema>(blacklist)
 
 	const collect_messages = (query: SafeSelectQuery, messages: string[]): void => {
