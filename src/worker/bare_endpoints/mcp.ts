@@ -7,7 +7,7 @@ import oauth_cors_headers from '#lib/oauth/oauth_cors_headers.ts'
 import { DEFAULT_SCOPE, mcp_resource_url, oauth_paths } from '#lib/oauth/oauth_config.ts'
 import validate_access_token, { parse_bearer_token } from '#lib/oauth/validate_access_token.ts'
 
-const MAX_EXECUTION_TIME_MS = 5000
+const MAX_EXECUTION_TIME_MS = 5000n
 
 type Argument = {
 	request: Request

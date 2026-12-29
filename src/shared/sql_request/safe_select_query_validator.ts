@@ -162,10 +162,11 @@ export const order_by_validator = jv.object({
 })
 
 const is_positive_bigint = (input: unknown): input is bigint => typeof input === 'bigint' && input > 0n
-export const limit_validator = jv.nullable(jv.custom<bigint>({
+const positive_bigint_validator = jv.custom<bigint>({
 	is_valid: is_positive_bigint,
 	get_messages: (input, name) => (is_positive_bigint(input) ? [] : [`"${name}" must be a positive bigint`]),
-}))
+})
+export const limit_validator = jv.nullable(positive_bigint_validator)
 
 // Recursive and/or grouping validator factory
 export type AndOrGrouping<T> = {
@@ -251,6 +252,7 @@ const make_safe_select_query_validator = (): Validator<SafeSelectQuery> => {
 		limit: limit_validator,
 		having: jv.nullable(having_grouping_validator),
 		for_update: jv.optional(jv.is_boolean),
+		max_execution_time_ms: jv.optional(positive_bigint_validator),
 	}) as unknown as Validator<SafeSelectQuery>
 	return holder.v
 }
@@ -306,4 +308,5 @@ export type SafeSelectQuery = {
 	limit: bigint | null
 	having: HavingGrouping | null
 	for_update?: boolean
+	max_execution_time_ms?: bigint
 }

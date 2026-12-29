@@ -11,7 +11,7 @@ export type Session = NonNullable<Awaited<ReturnType<typeof validate_session>>>
 type Argument = {
 	session: Session
 	mysql: MysqlHelpersObject
-	max_execution_time_ms?: number
+	max_execution_time_ms?: bigint
 }
 
 const make_context = ({ session, mysql, max_execution_time_ms }: Argument): Context => ({

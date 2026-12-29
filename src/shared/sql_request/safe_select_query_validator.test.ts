@@ -62,6 +62,13 @@ test('safe_select_query_validator: for_update is an optional boolean', () => {
 	assert.strictEqual(safe_select_query_validator.is_valid({ ...valid_query, for_update: 'yes' }), false)
 })
 
+test('safe_select_query_validator: max_execution_time_ms is an optional positive bigint', () => {
+	assert.strictEqual(safe_select_query_validator.is_valid({ ...valid_query, max_execution_time_ms: 5000n }), true)
+	assert.strictEqual(safe_select_query_validator.is_valid({ ...valid_query, max_execution_time_ms: 0n }), false)
+	assert.strictEqual(safe_select_query_validator.is_valid({ ...valid_query, max_execution_time_ms: 5000 }), false)
+	assert.strictEqual(safe_select_query_validator.is_valid({ ...valid_query, max_execution_time_ms: null }), false)
+})
+
 test('safe_select_query_validator: invalid comparator', () => {
 	const query = {
 		...valid_query,

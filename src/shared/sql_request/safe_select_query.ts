@@ -275,19 +275,10 @@ const columns_by_table = <ThisSchema extends SchemaColumns>(column_list: ColumnL
 	),
 )
 
-export type ToSqlOptions = {
-	max_execution_time_ms?: number | undefined
-}
-
-const select_keyword = 'SELECT '
-
-const with_max_execution_time = (sql: string, max_execution_time_ms: number): string => {
-	assert(
-		Number.isSafeInteger(max_execution_time_ms) && max_execution_time_ms > 0,
-		`max_execution_time_ms is a positive integer`,
-	)
-	assert(sql.startsWith(select_keyword), `the query starts with SELECT`)
-	return `SELECT /*+ MAX_EXECUTION_TIME(${max_execution_time_ms}) */ ${sql.slice(select_keyword.length)}`
+const max_execution_time_hint = (max_execution_time_ms: bigint | undefined): string => {
+	if (max_execution_time_ms === undefined) return ''
+	assert(typeof max_execution_time_ms === 'bigint' && max_execution_time_ms > 0n, `max_execution_time_ms is a positive bigint`)
+	return `/*+ MAX_EXECUTION_TIME(${max_execution_time_ms}) */ `
 }
 
 export const make_safe_select_query_builder = <ThisSchema extends SchemaColumns>(
@@ -474,7 +465,7 @@ export const make_safe_select_query_builder = <ThisSchema extends SchemaColumns>
 
 		return {
 			sql: [
-				`SELECT ${select_chunk.sql}`,
+				`SELECT ${max_execution_time_hint(query.max_execution_time_ms)}${select_chunk.sql}`,
 				`FROM ${from_chunk.sql}`,
 				...map(join_chunks, c => c.sql),
 				...(where_chunk ? [`WHERE ${where_chunk.sql}`] : []),
@@ -489,12 +480,9 @@ export const make_safe_select_query_builder = <ThisSchema extends SchemaColumns>
 		}
 	}
 
-	const to_sql = (query: SafeSelectQuery, { max_execution_time_ms }: ToSqlOptions = {}): { sql: string, values: any[] } => {
+	const to_sql = (query: SafeSelectQuery): { sql: string, values: any[] } => {
 		const { sql, parameters } = query_to_chunk(query)
-		return {
-			sql: max_execution_time_ms === undefined ? sql : with_max_execution_time(sql, max_execution_time_ms),
-			values: map(parameters, p => p.type === 'user provided value array' ? p.values : p.value),
-		}
+		return { sql, values: map(parameters, p => p.type === 'user provided value array' ? p.values : p.value) }
 	}
 
 	const get_allowed_columns = (): Record<string, string[]> => from_entries(map(object_keys(schema), (table_name): [string, string[]] => {

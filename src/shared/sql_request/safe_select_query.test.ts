@@ -1133,24 +1133,34 @@ test('the column blacklist argument typechecks column names against the table', 
 	make_safe_select_query_builder(test_schema, {}, { not_a_real_table: ['project_id'] })
 })
 
-test('safe_select_query: max_execution_time_ms adds an optimizer hint to the outer SELECT only', () => {
+test('safe_select_query: max_execution_time_ms adds an optimizer hint after SELECT', () => {
+	const query = typed_query_builder<TestSchema>().from('project AS p').select(() => ['p.project_id']).limit(5n).build()
+
+	const { to_sql } = make_safe_select_query_builder(test_schema)
+	const { sql } = to_sql({ ...query.query, max_execution_time_ms: 5000n })
+
+	assert.strictEqual(sql, 'SELECT /*+ MAX_EXECUTION_TIME(5000) */ `p`.`project_id`\nFROM `project` AS `p`\nLIMIT 5')
+})
+
+test('safe_select_query: max_execution_time_ms on the outer query leaves a derived table without the hint', () => {
 	const q = typed_query_builder<TestSchema>()
 	const subquery = q.from('project AS p').select(() => ['p.project_id']).build()
 	const query = q.from({ subquery, alias: 'd' }).select(() => ['d.project_id']).build()
 
 	const { to_sql } = make_safe_select_query_builder(test_schema)
-	const { sql } = to_sql(query.query, { max_execution_time_ms: 5000 })
+	const { sql } = to_sql({ ...query.query, max_execution_time_ms: 5000n })
 
 	assert.strictEqual(sql, 'SELECT /*+ MAX_EXECUTION_TIME(5000) */ `d`.`project_id`\nFROM (\n\tSELECT `p`.`project_id`\n\tFROM `project` AS `p`\n) AS `d`')
 })
 
-test('safe_select_query: max_execution_time_ms must be a positive integer', () => {
+test('safe_select_query: max_execution_time_ms must be a positive bigint', () => {
 	const query = typed_query_builder<TestSchema>().from('project AS p').select(() => ['p.project_id']).build()
 	const { to_sql } = make_safe_select_query_builder(test_schema)
 
-	assert.throws(() => to_sql(query.query, { max_execution_time_ms: 0 }), /positive integer/)
-	assert.throws(() => to_sql(query.query, { max_execution_time_ms: 1.5 }), /positive integer/)
-	assert.throws(() => to_sql(query.query, { max_execution_time_ms: Infinity }), /positive integer/)
+	assert.throws(() => to_sql({ ...query.query, max_execution_time_ms: 0n }), /positive bigint/)
+	assert.throws(() => to_sql({ ...query.query, max_execution_time_ms: -5n }), /positive bigint/)
+	// @ts-expect-error a number is not a bigint
+	assert.throws(() => to_sql({ ...query.query, max_execution_time_ms: 5000 }), /positive bigint/)
 })
 
 test('safe_select_query: get_allowed_columns applies the whitelist and the blacklist', () => {
