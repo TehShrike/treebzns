@@ -4,11 +4,13 @@
 	import AppScreen from '#component/AppScreen.svelte'
 	import LinkThatLooksLikeAButton from '#component/LinkThatLooksLikeAButton.svelte'
 	import ListInput from '#component/list_input/ListInput.svelte'
+	import ReadOnlyInput from '#component/ReadOnlyInput.svelte'
 	import query_builder from '#shared/sql_request/typed_query_builder.ts'
 	import type { Schema } from '#schema/types.ts'
 	import { filter } from '#shared/array.ts'
 	import { datetime_age_display } from '#shared/age_display.ts'
 	import assert from '#shared/assert.ts'
+	import mcp_path from '#shared/mcp_path.ts'
 	import { Temporal } from '@js-temporal/polyfill'
 
 	const display_active_project_days = 45
@@ -64,6 +66,8 @@
 <script lang="ts">
 	let { asr, projects }: StateResolve<typeof asr_state> & { asr: StateAsr } = $props()
 
+	const mcp_url = `${window.location.origin}${mcp_path}`
+
 	const format_age = (instant: Temporal.Instant | null) => {
 		assert(instant !== null, `every pipeline project has at least one project_document_history row`)
 		return datetime_age_display(Temporal.Now.instant(), instant)
@@ -102,6 +106,14 @@
 	<div class="centered_column">
 		<h1 style="color: var(--primary_color_dark)">🦫</h1>
 		<LinkThatLooksLikeAButton href={asr.makePath('app.menu.create_a_lead')} size={2}>Create A Lead</LinkThatLooksLikeAButton>
+		<label class="size_medium">
+			Chatbot connector URL
+			<ReadOnlyInput value={mcp_url} />
+		</label>
+		<div class="flex_row">
+			<a href="https://claude.ai/customize/connectors" target="_blank" rel="noopener">Add a custom connector in Claude</a>
+			<a href="https://chatgpt.com/plugins" target="_blank" rel="noopener">Add a custom MCP server in ChatGPT</a>
+		</div>
 	</div>
 
 	<h2>Pipeline</h2>

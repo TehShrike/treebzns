@@ -1,6 +1,7 @@
 import { json_response, response } from '#lib/response_helpers.ts'
 import type { WithMysql } from '#lib/with_mysql.ts'
 import make_tenanted_select_builder from '#shared/treebzns_db/make_tenanted_select_builder.ts'
+import mcp_path from '#shared/mcp_path.ts'
 import handle_mcp_message, { SUPPORTED_PROTOCOL_VERSIONS, json_rpc_error_codes } from '#lib/mcp/handle_mcp_message.ts'
 import mcp_tools from '../mcp_tools.ts'
 import oauth_cors_headers from '#lib/mcp/oauth/oauth_cors_headers.ts'
@@ -8,8 +9,6 @@ import validate_access_token, { parse_bearer_token } from '#lib/oauth/validate_a
 import challenge_response from './mcp/challenge_response.ts'
 import json_rpc_error_response from './mcp/json_rpc_error_response.ts'
 import { resource_metadata_path, resource_url, type ProtectedResource } from './oauth/protected_resource.ts'
-
-export const mcp_path = '/mcp'
 
 export const mcp_protected_resource: ProtectedResource = {
 	path: mcp_path,
