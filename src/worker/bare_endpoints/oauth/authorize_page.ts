@@ -1,8 +1,8 @@
 import { map } from '#shared/array.ts'
 import object_to_entries from '#shared/object_to_entries.ts'
 import type { Session } from '#lib/make_context.ts'
-import type { AuthorizationRequest } from '#lib/mcp/oauth/parse_authorization_request.ts'
-import { oauth_paths } from '#lib/mcp/oauth/oauth_config.ts'
+import type { AuthorizationRequest } from '#lib/oauth/parse_authorization_request.ts'
+import oauth_paths from './oauth_paths.ts'
 
 const html_entities: Record<string, string> = {
 	'&': '&amp;',
@@ -13,10 +13,6 @@ const html_entities: Record<string, string> = {
 }
 
 const escape_html = (text: string): string => text.replace(/[&<>"']/g, character => html_entities[character] ?? character)
-
-const scope_descriptions: Record<string, string> = {
-	'query:read': 'Read company data via query',
-}
 
 const style = `
 	:root { color-scheme: light dark; font-family: system-ui, sans-serif; line-height: 1.5; }
@@ -65,11 +61,12 @@ const signed_in_text = ({ employee, company }: Session): string =>
 type AuthorizePage = {
 	oauth_client_name: string
 	authorization_request: AuthorizationRequest
+	scope_descriptions: Record<string, string>
 	session: Session | null
 	error_message: string | null
 }
 
-export const authorize_page = ({ oauth_client_name, authorization_request, session, error_message }: AuthorizePage): string => {
+export const authorize_page = ({ oauth_client_name, authorization_request, scope_descriptions, session, error_message }: AuthorizePage): string => {
 	const { state } = authorization_request
 	const hidden_fields: Record<string, string> = {
 		response_type: 'code',

@@ -2,7 +2,8 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import parse_authorization_request from './parse_authorization_request.ts'
 
-const public_origin = 'https://turbocedar.example'
+const resource = 'https://turbocedar.example/mcp'
+const scope = 'query:read'
 const client_id = 'https://claude.ai/oauth/claude-code-client-metadata'
 const code_challenge = 'E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM'
 
@@ -25,9 +26,9 @@ const valid_params = {
 }
 
 const parse = (params: Record<string, string>, fetch: typeof globalThis.fetch = fetch_client) =>
-	parse_authorization_request(new URLSearchParams(params), { public_origin, fetch })
+	parse_authorization_request(new URLSearchParams(params), { resource, scope, fetch })
 
-test('parse_authorization_request returns the request with the default scope and the MCP resource', async () => {
+test('parse_authorization_request returns the request with the given scope and resource', async () => {
 	const result = await parse({ ...valid_params, state: 'abc' })
 
 	assert.ok(result.ok)
@@ -42,7 +43,7 @@ test('parse_authorization_request returns the request with the default scope and
 	assert.equal(result.client.oauth_client_name, 'Claude Code')
 })
 
-test('parse_authorization_request grants query:read whatever scopes the client asks for', async () => {
+test('parse_authorization_request grants the given scope whatever scopes the client asks for', async () => {
 	const result = await parse({ ...valid_params, scope: 'openid offline_access admin' })
 
 	assert.ok(result.ok)
@@ -50,7 +51,7 @@ test('parse_authorization_request grants query:read whatever scopes the client a
 	assert.equal(result.authorization_request.state, null)
 })
 
-test('parse_authorization_request accepts the MCP resource and rejects any other', async () => {
+test('parse_authorization_request accepts the given resource and rejects any other', async () => {
 	assert.equal((await parse({ ...valid_params, resource: 'https://turbocedar.example/mcp' })).ok, true)
 	assert.equal((await parse({ ...valid_params, resource: 'https://turbocedar.example/mcp/' })).ok, true)
 	assert.equal((await parse({ ...valid_params, resource: 'https://turbocedar.example/other' }, fetch_never_called)).ok, false)

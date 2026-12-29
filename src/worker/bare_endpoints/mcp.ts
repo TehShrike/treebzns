@@ -4,10 +4,20 @@ import make_tenanted_select_builder from '#shared/treebzns_db/make_tenanted_sele
 import handle_mcp_message, { SUPPORTED_PROTOCOL_VERSIONS, json_rpc_error_codes } from '#lib/mcp/handle_mcp_message.ts'
 import mcp_tools from '../mcp_tools.ts'
 import oauth_cors_headers from '#lib/mcp/oauth/oauth_cors_headers.ts'
-import { DEFAULT_SCOPE, mcp_resource_url } from '#lib/mcp/oauth/oauth_config.ts'
 import validate_access_token, { parse_bearer_token } from '#lib/oauth/validate_access_token.ts'
 import challenge_response from './mcp/challenge_response.ts'
 import json_rpc_error_response from './mcp/json_rpc_error_response.ts'
+import { resource_metadata_path, resource_url, type ProtectedResource } from './oauth/protected_resource.ts'
+
+export const mcp_path = '/mcp'
+
+export const mcp_protected_resource: ProtectedResource = {
+	path: mcp_path,
+	scope_descriptions: {
+		'query:read': 'Read company data via query',
+	},
+	default_scope: 'query:read',
+}
 
 const MAX_EXECUTION_TIME_MS = 5000n
 
@@ -33,15 +43,18 @@ const post = async ({ request, public_origin, with_mysql }: Argument): Promise<R
 		return json_rpc_error_response(json_rpc_error_codes.invalid_request, `Unsupported MCP-Protocol-Version: ${protocol_version}`, 400)
 	}
 
+	const resource_metadata_url = `${public_origin}${resource_metadata_path(mcp_protected_resource)}`
+	const { default_scope } = mcp_protected_resource
+
 	const access_token = parse_bearer_token(request)
 	if (access_token === null) {
-		return challenge_response({ public_origin, status: 401, error: null, scope: DEFAULT_SCOPE })
+		return challenge_response({ resource_metadata_url, status: 401, error: null, scope: default_scope })
 	}
 
 	return with_mysql(async mysql => {
-		const valid_access_token = await validate_access_token({ access_token, resource: mcp_resource_url(public_origin) }, mysql)
+		const valid_access_token = await validate_access_token({ access_token, resource: resource_url(public_origin, mcp_protected_resource) }, mysql)
 		if (valid_access_token === null) {
-			return challenge_response({ public_origin, status: 401, error: 'invalid_token', scope: DEFAULT_SCOPE })
+			return challenge_response({ resource_metadata_url, status: 401, error: 'invalid_token', scope: default_scope })
 		}
 
 		let message: unknown
@@ -70,7 +83,7 @@ const post = async ({ request, public_origin, with_mysql }: Argument): Promise<R
 			return response({ status: 202, headers: oauth_cors_headers })
 		}
 		if (result.type === 'insufficient_scope') {
-			return challenge_response({ public_origin, status: 403, error: 'insufficient_scope', scope: result.required_scope })
+			return challenge_response({ resource_metadata_url, status: 403, error: 'insufficient_scope', scope: result.required_scope })
 		}
 		return json_response({ body: result.response, status: 200, headers: oauth_cors_headers })
 	})

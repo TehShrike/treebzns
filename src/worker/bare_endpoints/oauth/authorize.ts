@@ -4,8 +4,9 @@ import { verify_employee_credentials } from '#lib/db/log_in.ts'
 import validate_session from '#lib/db/validate_session.ts'
 import type { Session } from '#lib/make_context.ts'
 import create_authorization_code from '#lib/oauth/create_authorization_code.ts'
-import parse_authorization_request, { type AuthorizationRequest } from '#lib/mcp/oauth/parse_authorization_request.ts'
+import parse_authorization_request, { type AuthorizationRequest } from '#lib/oauth/parse_authorization_request.ts'
 import { authorize_error_page, authorize_page } from './authorize_page.ts'
+import { resource_url, type ProtectedResource } from './protected_resource.ts'
 import read_form_params from './read_form_params.ts'
 
 type Argument = {
@@ -13,7 +14,15 @@ type Argument = {
 	mysql: MysqlHelpersObject
 	public_origin: string
 	fetch: typeof globalThis.fetch
+	protected_resource: ProtectedResource
 }
+
+const parse_request = (params: URLSearchParams, { public_origin, fetch, protected_resource }: Argument) =>
+	parse_authorization_request(params, {
+		resource: resource_url(public_origin, protected_resource),
+		scope: protected_resource.default_scope,
+		fetch,
+	})
 
 const html_response = (html: string, status: number): Response => response({
 	body: html,
@@ -44,13 +53,15 @@ const redirect_to_client = (
 	return response({ status: 302, headers: { Location: url.href, 'Cache-Control': 'no-store' } })
 }
 
-export const show_authorize_page = async ({ request, mysql, public_origin, fetch }: Argument): Promise<Response> => {
-	const parsed = await parse_authorization_request(new URL(request.url).searchParams, { public_origin, fetch })
+export const show_authorize_page = async (arg: Argument): Promise<Response> => {
+	const { request, mysql, protected_resource } = arg
+	const parsed = await parse_request(new URL(request.url).searchParams, arg)
 	if (!parsed.ok) return authorize_error_response(parsed.message, 400)
 
 	return html_response(authorize_page({
 		oauth_client_name: parsed.client.oauth_client_name,
 		authorization_request: parsed.authorization_request,
+		scope_descriptions: protected_resource.scope_descriptions,
 		session: await validate_session(request, mysql),
 		error_message: null,
 	}), 200)
@@ -81,7 +92,8 @@ const get_approver = async (params: URLSearchParams, session: Session | null, my
 		: { employee_id: employee.employee_id }
 }
 
-export const submit_authorize_page = async ({ request, mysql, public_origin, fetch }: Argument): Promise<Response> => {
+export const submit_authorize_page = async (arg: Argument): Promise<Response> => {
+	const { request, mysql, public_origin, protected_resource } = arg
 	// wrangler dev rewrites the Origin header to the host in request.url, so PUBLIC_ORIGIN does not match it there.
 	if (request.headers.get('Origin') !== new URL(request.url).origin) {
 		return authorize_error_response('This form must be sent from the authorization page', 403)
@@ -90,7 +102,7 @@ export const submit_authorize_page = async ({ request, mysql, public_origin, fet
 	const params = await read_form_params(request)
 	if (params === null) return authorize_error_response('The request body must be application/x-www-form-urlencoded', 400)
 
-	const parsed = await parse_authorization_request(params, { public_origin, fetch })
+	const parsed = await parse_request(params, arg)
 	if (!parsed.ok) return authorize_error_response(parsed.message, 400)
 
 	const { authorization_request, client } = parsed
@@ -106,6 +118,7 @@ export const submit_authorize_page = async ({ request, mysql, public_origin, fet
 		return html_response(authorize_page({
 			oauth_client_name: client.oauth_client_name,
 			authorization_request,
+			scope_descriptions: protected_resource.scope_descriptions,
 			session,
 			error_message: approver.error_message,
 		}), 401)

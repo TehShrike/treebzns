@@ -1,7 +1,6 @@
-import fetch_cimd_client, { type CimdClient } from '#lib/oauth/fetch_cimd_client.ts'
-import { is_allowed_redirect_uri, redirect_uri_matches } from '#lib/oauth/redirect_uri.ts'
-import resource_matches from '#lib/oauth/resource_matches.ts'
-import { DEFAULT_SCOPE, mcp_resource_url } from './oauth_config.ts'
+import fetch_cimd_client, { type CimdClient } from './fetch_cimd_client.ts'
+import { is_allowed_redirect_uri, redirect_uri_matches } from './redirect_uri.ts'
+import resource_matches from './resource_matches.ts'
 
 const MAX_REDIRECT_URI_LENGTH = 2000
 const code_challenge_pattern = /^[A-Za-z0-9\-._~]{43,128}$/
@@ -22,16 +21,16 @@ export type AuthorizationRequestResult = {
 const failure = (message: string): AuthorizationRequestResult => ({ ok: false, message })
 
 type Dependencies = {
-	public_origin: string
+	resource: string
+	scope: string
 	fetch: typeof globalThis.fetch
 }
 
-export default async (params: URLSearchParams, { public_origin, fetch }: Dependencies): Promise<AuthorizationRequestResult> => {
+export default async (params: URLSearchParams, { resource, scope, fetch }: Dependencies): Promise<AuthorizationRequestResult> => {
 	const oauth_client_id = params.get('client_id')
 	const redirect_uri = params.get('redirect_uri')
 	const code_challenge = params.get('code_challenge')
 	const requested_resource = params.get('resource')
-	const resource = mcp_resource_url(public_origin)
 
 	if (params.get('response_type') !== 'code') return failure('response_type must be "code"')
 	if (oauth_client_id === null) return failure('client_id is required')
@@ -58,7 +57,7 @@ export default async (params: URLSearchParams, { public_origin, fetch }: Depende
 			oauth_client_id,
 			redirect_uri,
 			code_challenge,
-			scope: DEFAULT_SCOPE,
+			scope,
 			resource,
 			state: params.get('state'),
 		},

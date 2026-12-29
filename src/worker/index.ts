@@ -10,13 +10,14 @@ import session from './bare_endpoints/session.ts'
 import server_functions from './bare_endpoints/server_functions.ts'
 import project_image_upload, { project_image_upload_route } from './bare_endpoints/project_image/project_image_upload.ts'
 import project_image_file, { project_image_file_route } from './bare_endpoints/project_image/project_image_file.ts'
-import oauth_routes from './bare_endpoints/oauth/oauth_routes.ts'
-import mcp from './bare_endpoints/mcp.ts'
-import { mcp_path } from './lib/mcp/oauth/oauth_config.ts'
+import make_oauth_routes from './bare_endpoints/oauth/oauth_routes.ts'
+import mcp, { mcp_path, mcp_protected_resource } from './bare_endpoints/mcp.ts'
 import type { WithMysql } from './lib/with_mysql.ts'
 import { error_object_response } from './lib/response_helpers.ts'
 
 const server_function_route_prefix = '/api/fn/'
+
+const oauth_routes = make_oauth_routes(mcp_protected_resource)
 
 const isolate_started_at = Date.now()
 let isolate_request_count = 0
