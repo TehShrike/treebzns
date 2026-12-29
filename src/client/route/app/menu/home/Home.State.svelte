@@ -67,6 +67,7 @@
 	let { asr, projects }: StateResolve<typeof asr_state> & { asr: StateAsr } = $props()
 
 	const mcp_url = `${window.location.origin}${mcp_path}`
+	const add_to_claude_url = `https://claude.ai/customize/connectors?${new URLSearchParams({ modal: `add-custom-connector`, connectorName: `Turbo Cedar`, connectorUrl: mcp_url })}`
 
 	const format_age = (instant: Temporal.Instant | null) => {
 		assert(instant !== null, `every pipeline project has at least one project_document_history row`)
@@ -111,7 +112,7 @@
 			<ReadOnlyInput value={mcp_url} />
 		</label>
 		<div class="flex_row">
-			<a href="https://claude.ai/customize/connectors" target="_blank" rel="noopener">Add a custom connector in Claude</a>
+			<a href={add_to_claude_url} target="_blank" rel="noopener">Add to Claude</a>
 			<a href="https://chatgpt.com/plugins" target="_blank" rel="noopener">Add a custom MCP server in ChatGPT</a>
 		</div>
 	</div>

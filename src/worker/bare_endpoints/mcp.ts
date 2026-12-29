@@ -20,7 +20,7 @@ export const mcp_protected_resource: ProtectedResource = {
 
 const MAX_EXECUTION_TIME_MS = 5000n
 
-const server_info = { name: 'turbocedar', version: '1.0.0' }
+const server_info = { name: 'Turbo Cedar', version: '1.0.0' }
 
 const instructions = [
 	'Call get_schema first to learn the tables and columns.',
