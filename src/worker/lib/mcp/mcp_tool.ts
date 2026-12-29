@@ -1,5 +1,9 @@
-import type { Validator } from '#shared/json_validator.ts'
-import type { Context } from '#lib/context.ts'
+import type { TenantedSelectBuilder } from '#shared/treebzns_db/make_tenanted_select_builder.ts'
+
+export type McpToolContext = {
+	select_builder: TenantedSelectBuilder
+	max_execution_time_ms: bigint
+}
 
 export type McpTool = {
 	name: string
@@ -13,7 +17,7 @@ export type McpTool = {
 		idempotentHint: boolean
 		openWorldHint: boolean
 	}
-	run: (tool_arguments: unknown, context: Context) => Promise<unknown>
+	run: (tool_arguments: unknown, tool_context: McpToolContext) => Promise<unknown>
 }
 
 export const read_only_annotations: McpTool['annotations'] = {
@@ -22,28 +26,3 @@ export const read_only_annotations: McpTool['annotations'] = {
 	idempotentHint: true,
 	openWorldHint: false,
 }
-
-type ServerFunctionTool<Arg, Result> = Omit<McpTool, 'run'> & {
-	server_function: {
-		validator: Validator<Arg>
-		fn: (arg: Arg, context: Context) => Promise<Result>
-	}
-	to_arg: (tool_arguments: unknown) => unknown
-	from_result: (result: Result, arg: Arg) => unknown
-}
-
-export const server_function_tool = <Arg, Result>({
-	server_function,
-	to_arg,
-	from_result,
-	...tool
-}: ServerFunctionTool<Arg, Result>): McpTool => ({
-	...tool,
-	run: async (tool_arguments, context) => {
-		const arg = to_arg(tool_arguments)
-		if (!server_function.validator.is_valid(arg)) {
-			throw new Error(server_function.validator.get_messages(arg, tool.name).join(', '))
-		}
-		return from_result(await server_function.fn(arg, context), arg)
-	},
-})

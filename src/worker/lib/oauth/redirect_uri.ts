@@ -1,5 +1,7 @@
 import { some } from '#shared/array.ts'
-import { ALLOWED_REDIRECT_HOSTS, LOOPBACK_HOSTS } from './oauth_config.ts'
+
+const ALLOWED_REDIRECT_HOSTS: readonly string[] = ['claude.ai', 'claude.com', 'chatgpt.com']
+const LOOPBACK_HOSTS: readonly string[] = ['localhost', '127.0.0.1', '[::1]']
 
 const is_loopback_url = (url: URL): boolean => url.protocol === 'http:' && LOOPBACK_HOSTS.includes(url.hostname)
 

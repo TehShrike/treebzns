@@ -1,6 +1,5 @@
 import { find, map } from '#shared/array.ts'
-import type { Context } from '#lib/context.ts'
-import type { McpTool } from './mcp_tool.ts'
+import type { McpTool, McpToolContext } from './mcp_tool.ts'
 
 export const SUPPORTED_PROTOCOL_VERSIONS: readonly string[] = ['2025-11-25', '2025-06-18']
 const LATEST_PROTOCOL_VERSION = '2025-11-25'
@@ -44,14 +43,6 @@ const error_result = (id: JsonRpcId | null, code: number, message: string): McpM
 const success_result = (id: JsonRpcId, result: unknown): McpMessageResult =>
 	({ type: 'response', response: { jsonrpc: '2.0', id, result } })
 
-const instructions = [
-	'Call get_schema first to learn the tables and columns.',
-	'Every query reads only the rows of your company. The server adds the company_id filter, so leave it out.',
-	'DATETIME values are UTC. Write them in the form YYYY-MM-DD HH:MM:SS.',
-	'A function expression in select requires both "alias" and "table_identifier".',
-	'The "type" names use spaces, such as "user provided value" and "column reference".',
-].join(' ')
-
 type JsonObject = Record<string, unknown>
 
 const is_json_object = (value: unknown): value is JsonObject =>
@@ -65,10 +56,12 @@ type Argument = {
 	message: unknown
 	tools: readonly McpTool[]
 	scope: string
-	context: Context
+	tool_context: McpToolContext
+	server_info: { name: string, version: string }
+	instructions: string
 }
 
-const call_tool = async (id: JsonRpcId, params: unknown, { tools, scope, context }: Omit<Argument, 'message'>): Promise<McpMessageResult> => {
+const call_tool = async (id: JsonRpcId, params: unknown, { tools, scope, tool_context }: Pick<Argument, 'tools' | 'scope' | 'tool_context'>): Promise<McpMessageResult> => {
 	if (!is_json_object(params) || typeof params.name !== 'string') {
 		return error_result(id, json_rpc_error_codes.invalid_params, 'params.name must be a string')
 	}
@@ -83,14 +76,14 @@ const call_tool = async (id: JsonRpcId, params: unknown, { tools, scope, context
 	}
 
 	try {
-		const result = await tool.run(params.arguments ?? {}, context)
+		const result = await tool.run(params.arguments ?? {}, tool_context)
 		return success_result(id, { content: text_content(JSON.stringify(result)) })
 	} catch (error) {
 		return success_result(id, { content: text_content(error_message(error)), isError: true })
 	}
 }
 
-export default async ({ message, ...tool_arg }: Argument): Promise<McpMessageResult> => {
+export default async ({ message, server_info, instructions, ...tool_arg }: Argument): Promise<McpMessageResult> => {
 	if (Array.isArray(message)) {
 		return error_result(null, json_rpc_error_codes.invalid_request, 'Batch requests are not supported')
 	}
@@ -117,7 +110,7 @@ export default async ({ message, ...tool_arg }: Argument): Promise<McpMessageRes
 				? requested_version
 				: LATEST_PROTOCOL_VERSION,
 			capabilities: { tools: {} },
-			serverInfo: { name: 'turbocedar', version: '1.0.0' },
+			serverInfo: server_info,
 			instructions,
 		})
 	}

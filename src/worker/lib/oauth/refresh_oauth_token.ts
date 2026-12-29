@@ -9,9 +9,11 @@ import query_builder from '#shared/sql_request/typed_query_builder.ts'
 import safe_select_query_builder from '#shared/treebzns_db/safe_select_query_builder.ts'
 import delete_expired_oauth_rows from './delete_expired_oauth_rows.ts'
 import issue_oauth_token, { grant_denied, type GrantResult } from './issue_oauth_token.ts'
-import { REFRESH_GRACE_WINDOW_SECONDS, resource_matches } from './oauth_config.ts'
+import resource_matches from './resource_matches.ts'
 import { revoke_oauth_token_family } from './revoke_oauth_token.ts'
 import { sha256_hex } from './token_hash.ts'
+
+const REFRESH_GRACE_WINDOW_SECONDS = 60
 
 type Argument = {
 	refresh_token: string

@@ -5,7 +5,7 @@ import query_builder from '#shared/sql_request/typed_query_builder.ts'
 import safe_select_query_builder from '#shared/treebzns_db/safe_select_query_builder.ts'
 import { session_select_columns } from '#lib/db/validate_session.ts'
 import type { Session } from '#lib/make_context.ts'
-import { resource_matches } from './oauth_config.ts'
+import resource_matches from './resource_matches.ts'
 import { sha256_hex } from './token_hash.ts'
 
 const bearer_pattern = /^Bearer +([A-Za-z0-9\-._~+/]+=*)$/i

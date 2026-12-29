@@ -1,8 +1,8 @@
 import { map } from '#shared/array.ts'
 import object_to_entries from '#shared/object_to_entries.ts'
 import type { Session } from '#lib/make_context.ts'
-import type { AuthorizationRequest } from '#lib/oauth/parse_authorization_request.ts'
-import { oauth_paths } from '#lib/oauth/oauth_config.ts'
+import type { AuthorizationRequest } from '#lib/mcp/oauth/parse_authorization_request.ts'
+import { oauth_paths } from '#lib/mcp/oauth/oauth_config.ts'
 
 const html_entities: Record<string, string> = {
 	'&': '&amp;',

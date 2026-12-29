@@ -1,6 +1,6 @@
 import { response } from '#lib/response_helpers.ts'
 import type { MysqlHelpersObject } from '#shared/mysql/mysql_helpers_object.ts'
-import oauth_cors_headers from '#lib/oauth/oauth_cors_headers.ts'
+import oauth_cors_headers from '#lib/mcp/oauth/oauth_cors_headers.ts'
 import revoke_oauth_token from '#lib/oauth/revoke_oauth_token.ts'
 import { no_store_headers } from './oauth_error_response.ts'
 import read_form_params from './read_form_params.ts'

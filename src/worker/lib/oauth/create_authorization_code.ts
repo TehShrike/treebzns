@@ -1,8 +1,9 @@
 import { Temporal } from '@js-temporal/polyfill'
 import type { MysqlHelpersObject } from '#shared/mysql/mysql_helpers_object.ts'
 import make_write_helper from '#shared/mysql/write_helper.ts'
-import { AUTH_CODE_TTL_SECONDS } from './oauth_config.ts'
 import { generate_random_token, sha256_hex } from './token_hash.ts'
+
+const AUTH_CODE_TTL_SECONDS = 300
 
 type Argument = Pick<DbOauthAuthorizationCode, 'oauth_client_id' | 'oauth_client_name' | 'employee_id' | 'redirect_uri' | 'code_challenge' | 'scope' | 'resource'>
 

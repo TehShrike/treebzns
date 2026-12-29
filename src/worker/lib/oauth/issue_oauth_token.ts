@@ -1,8 +1,10 @@
 import { Temporal } from '@js-temporal/polyfill'
 import type { MysqlHelpersObject } from '#shared/mysql/mysql_helpers_object.ts'
 import make_write_helper from '#shared/mysql/write_helper.ts'
-import { ACCESS_TOKEN_TTL_SECONDS, REFRESH_TOKEN_TTL_SECONDS } from './oauth_config.ts'
 import { generate_random_token, sha256_hex } from './token_hash.ts'
+
+const ACCESS_TOKEN_TTL_SECONDS = 3600
+const REFRESH_TOKEN_TTL_SECONDS = 60 * 60 * 24 * 30
 
 export type TokenResponse = {
 	access_token: string

@@ -1,5 +1,5 @@
 import { json_response } from '#lib/response_helpers.ts'
-import oauth_cors_headers from '#lib/oauth/oauth_cors_headers.ts'
+import oauth_cors_headers from '#lib/mcp/oauth/oauth_cors_headers.ts'
 
 export const no_store_headers = {
 	'Cache-Control': 'no-store',

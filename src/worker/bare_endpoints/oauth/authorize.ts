@@ -4,7 +4,7 @@ import { verify_employee_credentials } from '#lib/db/log_in.ts'
 import validate_session from '#lib/db/validate_session.ts'
 import type { Session } from '#lib/make_context.ts'
 import create_authorization_code from '#lib/oauth/create_authorization_code.ts'
-import parse_authorization_request, { type AuthorizationRequest } from '#lib/oauth/parse_authorization_request.ts'
+import parse_authorization_request, { type AuthorizationRequest } from '#lib/mcp/oauth/parse_authorization_request.ts'
 import { authorize_error_page, authorize_page } from './authorize_page.ts'
 import read_form_params from './read_form_params.ts'
 

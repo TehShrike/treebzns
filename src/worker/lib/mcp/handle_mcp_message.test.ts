@@ -1,19 +1,21 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import type { Context } from '#lib/context.ts'
 import handle_mcp_message from './handle_mcp_message.ts'
-import { read_only_annotations, type McpTool } from './mcp_tool.ts'
+import { read_only_annotations, type McpTool, type McpToolContext } from './mcp_tool.ts'
 
-const context = { company: { company_id: 7n } } as unknown as Context
+const tool_context = { max_execution_time_ms: 5000n } as McpToolContext
+
+const server_info = { name: 'test server', version: '1.2.3' }
+const instructions = 'Call echo first.'
 
 const echo_tool: McpTool = {
 	name: 'echo',
 	title: 'Echo',
-	description: 'Returns its arguments and the company id',
+	description: 'Returns its arguments and the max execution time',
 	required_scope: 'query:read',
 	input_schema: { type: 'object' },
 	annotations: read_only_annotations,
-	run: async (tool_arguments, tool_context) => ({ tool_arguments, company_id: Number(tool_context.company.company_id) }),
+	run: async (tool_arguments, { max_execution_time_ms }) => ({ tool_arguments, max_execution_time_ms: Number(max_execution_time_ms) }),
 }
 
 const failing_tool: McpTool = {
@@ -27,7 +29,7 @@ const failing_tool: McpTool = {
 const admin_tool: McpTool = { ...echo_tool, name: 'admin', required_scope: 'admin:write' }
 
 const handle = (message: unknown, scope = 'query:read') =>
-	handle_mcp_message({ message, tools: [echo_tool, failing_tool, admin_tool], scope, context })
+	handle_mcp_message({ message, tools: [echo_tool, failing_tool, admin_tool], scope, tool_context, server_info, instructions })
 
 const request = (method: string, params?: unknown) => ({ jsonrpc: '2.0', id: 1, method, ...(params === undefined ? {} : { params }) })
 
@@ -46,8 +48,8 @@ test('initialize echoes a supported protocol version and describes the server', 
 	assert.equal(result.response.id, 1)
 	assert.equal(initialize_result.protocolVersion, '2025-06-18')
 	assert.deepEqual(initialize_result.capabilities, { tools: {} })
-	assert.deepEqual(initialize_result.serverInfo, { name: 'turbocedar', version: '1.0.0' })
-	assert.match(initialize_result.instructions as string, /get_schema/)
+	assert.deepEqual(initialize_result.serverInfo, server_info)
+	assert.equal(initialize_result.instructions, instructions)
 })
 
 test('initialize answers an unsupported protocol version with the latest one', async () => {
@@ -75,13 +77,13 @@ test('tools/list returns each tool with its input schema and annotations', async
 	assert.deepEqual(tools[0], {
 		name: 'echo',
 		title: 'Echo',
-		description: 'Returns its arguments and the company id',
+		description: 'Returns its arguments and the max execution time',
 		inputSchema: { type: 'object' },
 		annotations: read_only_annotations,
 	})
 })
 
-test('tools/call runs the tool with the context and returns its result as JSON text', async () => {
+test('tools/call runs the tool with the tool context and returns its result as JSON text', async () => {
 	const result = await handle({ jsonrpc: '2.0', id: 'abc', method: 'tools/call', params: { name: 'echo', arguments: { a: 1 } } })
 
 	assert.deepEqual(result, {
@@ -89,7 +91,7 @@ test('tools/call runs the tool with the context and returns its result as JSON t
 		response: {
 			jsonrpc: '2.0',
 			id: 'abc',
-			result: { content: [{ type: 'text', text: '{"tool_arguments":{"a":1},"company_id":7}' }] },
+			result: { content: [{ type: 'text', text: '{"tool_arguments":{"a":1},"max_execution_time_ms":5000}' }] },
 		},
 	})
 })
@@ -98,7 +100,7 @@ test('tools/call passes an empty object when the client sends no arguments', asy
 	const result = await handle(request('tools/call', { name: 'echo' }))
 
 	assert.ok(result.type === 'response' && 'result' in result.response)
-	assert.deepEqual(result.response.result, { content: [{ type: 'text', text: '{"tool_arguments":{},"company_id":7}' }] })
+	assert.deepEqual(result.response.result, { content: [{ type: 'text', text: '{"tool_arguments":{},"max_execution_time_ms":5000}' }] })
 })
 
 test('tools/call returns a tool error as an isError result with the message and no stack', async () => {

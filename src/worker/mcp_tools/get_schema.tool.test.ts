@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { for_each } from '#shared/array.ts'
-import schema_tool, { get_schema } from './schema_tool.ts'
+import get_schema_tool, { get_schema } from './get_schema.tool.ts'
 
 test('get_schema lists readable tables with their columns', () => {
 	const { tables, non_tenanted_tables } = get_schema({})
@@ -40,8 +40,8 @@ test('get_schema rejects a blacklisted or unknown table and arguments of the wro
 	assert.throws(() => get_schema({ table: ['client'] }), /should not have a property named "table"/)
 })
 
-test('the schema tool is read-only and needs the query:read scope', async () => {
-	assert.equal(schema_tool.name, 'get_schema')
-	assert.equal(schema_tool.required_scope, 'query:read')
-	assert.deepEqual(schema_tool.annotations, { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false })
+test('the get_schema tool is read-only and needs the query:read scope', async () => {
+	assert.equal(get_schema_tool.name, 'get_schema')
+	assert.equal(get_schema_tool.required_scope, 'query:read')
+	assert.deepEqual(get_schema_tool.annotations, { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false })
 })

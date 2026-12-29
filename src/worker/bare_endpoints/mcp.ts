@@ -1,40 +1,31 @@
 import { json_response, response } from '#lib/response_helpers.ts'
 import type { WithMysql } from '#lib/with_mysql.ts'
-import make_context from '#lib/make_context.ts'
-import handle_mcp_message, { SUPPORTED_PROTOCOL_VERSIONS, json_rpc_error, json_rpc_error_codes } from '#lib/mcp/handle_mcp_message.ts'
-import mcp_tools from '#lib/mcp/mcp_tools.ts'
-import oauth_cors_headers from '#lib/oauth/oauth_cors_headers.ts'
-import { DEFAULT_SCOPE, mcp_resource_url, oauth_paths } from '#lib/oauth/oauth_config.ts'
+import make_tenanted_select_builder from '#shared/treebzns_db/make_tenanted_select_builder.ts'
+import handle_mcp_message, { SUPPORTED_PROTOCOL_VERSIONS, json_rpc_error_codes } from '#lib/mcp/handle_mcp_message.ts'
+import mcp_tools from '../mcp_tools.ts'
+import oauth_cors_headers from '#lib/mcp/oauth/oauth_cors_headers.ts'
+import { DEFAULT_SCOPE, mcp_resource_url } from '#lib/mcp/oauth/oauth_config.ts'
 import validate_access_token, { parse_bearer_token } from '#lib/oauth/validate_access_token.ts'
+import challenge_response from './mcp/challenge_response.ts'
+import json_rpc_error_response from './mcp/json_rpc_error_response.ts'
 
 const MAX_EXECUTION_TIME_MS = 5000n
+
+const server_info = { name: 'turbocedar', version: '1.0.0' }
+
+const instructions = [
+	'Call get_schema first to learn the tables and columns.',
+	'Every query reads only the rows of your company. The server adds the company_id filter, so leave it out.',
+	'DATETIME values are UTC. Write them in the form YYYY-MM-DD HH:MM:SS.',
+	'A function expression in select requires both "alias" and "table_identifier".',
+	'The "type" names use spaces, such as "user provided value" and "column reference".',
+].join(' ')
 
 type Argument = {
 	request: Request
 	public_origin: string
 	with_mysql: WithMysql
 }
-
-const json_rpc_error_response = (code: number, message: string, status: number): Response => json_response({
-	body: json_rpc_error(null, code, message),
-	status,
-	headers: oauth_cors_headers,
-})
-
-type Challenge = {
-	public_origin: string
-	status: 401 | 403
-	error: 'invalid_token' | 'insufficient_scope' | null
-	scope: string
-}
-
-const challenge_response = ({ public_origin, status, error, scope }: Challenge): Response => response({
-	status,
-	headers: {
-		...oauth_cors_headers,
-		'WWW-Authenticate': `Bearer ${error === null ? '' : `error="${error}", `}resource_metadata="${public_origin}${oauth_paths.mcp_protected_resource_metadata}", scope="${scope}"`,
-	},
-})
 
 const post = async ({ request, public_origin, with_mysql }: Argument): Promise<Response> => {
 	const protocol_version = request.headers.get('MCP-Protocol-Version')
@@ -64,7 +55,15 @@ const post = async ({ request, public_origin, with_mysql }: Argument): Promise<R
 			message,
 			tools: mcp_tools,
 			scope: valid_access_token.scope,
-			context: make_context({ session: valid_access_token.session, mysql, max_execution_time_ms: MAX_EXECUTION_TIME_MS }),
+			tool_context: {
+				select_builder: make_tenanted_select_builder({
+					company_id: valid_access_token.session.company.company_id,
+					mysql
+				}),
+				max_execution_time_ms: MAX_EXECUTION_TIME_MS,
+			},
+			server_info,
+			instructions,
 		})
 
 		if (result.type === 'accepted') {

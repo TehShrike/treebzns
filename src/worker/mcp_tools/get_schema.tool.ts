@@ -4,7 +4,7 @@ import jv from '#shared/json_validator.ts'
 import object_keys from '#shared/object_keys.ts'
 import safe_select_query_builder from '#shared/treebzns_db/safe_select_query_builder.ts'
 import { blacklisted_tables, non_tenanted_table_names } from '#shared/treebzns_db/tenanted_query_builder.ts'
-import { read_only_annotations, type McpTool } from './mcp_tool.ts'
+import { read_only_annotations, type McpTool } from '#lib/mcp/mcp_tool.ts'
 
 const arguments_validator = jv.object({
 	tables: jv.optional(jv.array(jv.is_string)),
@@ -32,7 +32,7 @@ export const get_schema = (tool_arguments: unknown) => {
 	}
 }
 
-const schema_tool: McpTool = {
+const get_schema_tool: McpTool = {
 	name: 'get_schema',
 	title: 'Get database schema',
 	description: 'Lists the tables and columns that the query tool can read. Pass "tables" to list only some tables. '
@@ -53,4 +53,4 @@ const schema_tool: McpTool = {
 	run: async tool_arguments => get_schema(tool_arguments),
 }
 
-export default schema_tool
+export default get_schema_tool

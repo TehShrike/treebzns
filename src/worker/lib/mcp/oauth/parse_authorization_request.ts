@@ -1,6 +1,7 @@
-import fetch_cimd_client, { type CimdClient } from './fetch_cimd_client.ts'
-import { DEFAULT_SCOPE, mcp_resource_url, resource_matches } from './oauth_config.ts'
-import { is_allowed_redirect_uri, redirect_uri_matches } from './redirect_uri.ts'
+import fetch_cimd_client, { type CimdClient } from '#lib/oauth/fetch_cimd_client.ts'
+import { is_allowed_redirect_uri, redirect_uri_matches } from '#lib/oauth/redirect_uri.ts'
+import resource_matches from '#lib/oauth/resource_matches.ts'
+import { DEFAULT_SCOPE, mcp_resource_url } from './oauth_config.ts'
 
 const MAX_REDIRECT_URI_LENGTH = 2000
 const code_challenge_pattern = /^[A-Za-z0-9\-._~]{43,128}$/

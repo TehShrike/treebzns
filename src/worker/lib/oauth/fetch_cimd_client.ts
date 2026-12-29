@@ -1,6 +1,6 @@
 import { every } from '#shared/array.ts'
-import { ALLOWED_CIMD_HOSTS } from './oauth_config.ts'
 
+const ALLOWED_CIMD_HOSTS: readonly string[] = ['claude.ai', 'chatgpt.com']
 const MAX_CLIENT_ID_LENGTH = 500
 const MAX_CLIENT_NAME_LENGTH = 200
 const MAX_DOCUMENT_BYTES = 64 * 1024

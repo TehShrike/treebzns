@@ -1,6 +1,6 @@
 import { json_response } from '#lib/response_helpers.ts'
-import oauth_cors_headers from '#lib/oauth/oauth_cors_headers.ts'
-import { SUPPORTED_SCOPES, mcp_resource_url, oauth_paths } from '#lib/oauth/oauth_config.ts'
+import oauth_cors_headers from '#lib/mcp/oauth/oauth_cors_headers.ts'
+import { SUPPORTED_SCOPES, mcp_resource_url, oauth_paths } from '#lib/mcp/oauth/oauth_config.ts'
 
 export const protected_resource_metadata = (public_origin: string): Response => json_response({
 	body: {

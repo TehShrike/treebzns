@@ -12,7 +12,7 @@ import project_image_upload, { project_image_upload_route } from './bare_endpoin
 import project_image_file, { project_image_file_route } from './bare_endpoints/project_image/project_image_file.ts'
 import oauth_routes from './bare_endpoints/oauth/oauth_routes.ts'
 import mcp from './bare_endpoints/mcp.ts'
-import { mcp_path } from './lib/oauth/oauth_config.ts'
+import { mcp_path } from './lib/mcp/oauth/oauth_config.ts'
 import type { WithMysql } from './lib/with_mysql.ts'
 import { error_object_response } from './lib/response_helpers.ts'
 

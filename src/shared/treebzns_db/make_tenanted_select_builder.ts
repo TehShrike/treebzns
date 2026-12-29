@@ -24,26 +24,18 @@ export type TransactionTenantedSelectBuilder = TenantedSelectBuilder<true>
 type Argument<MysqlConnection extends Connection = Connection> = {
 	company_id: bigint
 	mysql: MysqlHelpersObject<MysqlConnection>
-	max_execution_time_ms?: bigint | undefined
 }
 
 function make_tenanted_select_builder(
 	arg: Argument<TransactionConnection<Connection>>,
 ): TransactionTenantedSelectBuilder
 function make_tenanted_select_builder(arg: Argument): TenantedSelectBuilder
-function make_tenanted_select_builder({ company_id, mysql, max_execution_time_ms }: Argument): TenantedSelectBuilder<boolean> {
+function make_tenanted_select_builder({ company_id, mysql }: Argument): TenantedSelectBuilder<boolean> {
 	const to_tenanted_sql = tenanted_query_builder(company_id)
-	const limit_execution_time = typeof max_execution_time_ms === 'bigint'
-		? (query: SafeSelectQuery): SafeSelectQuery => ({ ...query, max_execution_time_ms })
-		: (_: SafeSelectQuery) => _
-
-	const to_sql = (query: SafeSelectQuery) => to_tenanted_sql(limit_execution_time(query))
-
 	const allows_transaction_required_queries = is_active_transaction_connection(mysql.connection)
 	const from = allows_transaction_required_queries
 		? query_builder<Schema>({ allow_transaction_required_queries: true }).from
 		: query_builder<Schema>().from
-
 	const assert_query_execution_allowed = (query: SafeSelectQuery): void => {
 		if (query_requires_transaction(query)) {
 			assert_active_transaction_connection(mysql.connection)
@@ -54,17 +46,17 @@ function make_tenanted_select_builder({ company_id, mysql, max_execution_time_ms
 		from,
 		get_rows: async <Row>(built_query: BuiltQuery<Row>): Promise<Row[]> => {
 			assert_query_execution_allowed(built_query.query)
-			const rows = await mysql.query(to_sql(built_query.query)).get_rows()
+			const rows = await mysql.query(to_tenanted_sql(built_query.query)).get_rows()
 			return map(rows, built_query.positional_row_to_named)
 		},
 		get_first_row: async <Row>(built_query: BuiltQuery<Row>): Promise<Row | null> => {
 			assert_query_execution_allowed(built_query.query)
-			const row = await mysql.query(to_sql(built_query.query)).get_first_row()
+			const row = await mysql.query(to_tenanted_sql(built_query.query)).get_first_row()
 			return row === null ? null : built_query.positional_row_to_named(row)
 		},
 		get_raw_rows: (query: SafeSelectQuery): Promise<unknown[][]> => {
 			assert_query_execution_allowed(query)
-			return mysql.query(to_sql(query)).get_rows()
+			return mysql.query(to_tenanted_sql(query)).get_rows()
 		},
 	}
 }

@@ -2,27 +2,28 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { Temporal } from '@js-temporal/polyfill'
 import { for_each } from '#shared/array.ts'
-import type { Context } from '#lib/context.ts'
+import type { McpToolContext } from '#lib/mcp/mcp_tool.ts'
 import type { SafeSelectQuery } from '#shared/sql_request/safe_select_query.ts'
 import {
 	array_comparator_validator,
 	comparator_validator,
 	function_name_validator,
 } from '#shared/sql_request/safe_select_query_validator.ts'
-import query_tool, { array_comparators, comparators, function_names } from './query_tool.ts'
+import query_tool, { array_comparators, comparators, function_names } from './query.tool.ts'
 
-const context_returning = (rows: unknown[][]) => {
+const tool_context_returning = (rows: unknown[][]) => {
 	const queries: SafeSelectQuery[] = []
-	const context = {
+	const tool_context = {
 		select_builder: {
 			get_raw_rows: async (query: SafeSelectQuery) => {
 				queries.push(query)
 				return rows
 			},
 		},
-	} as unknown as Context
+		max_execution_time_ms: 5000n,
+	} as unknown as McpToolContext
 
-	return { context, queries }
+	return { tool_context, queries }
 }
 
 const select = [
@@ -38,10 +39,10 @@ test('the query tool is read-only and needs the query:read scope', () => {
 	assert.deepEqual(query_tool.input_schema.required, ['select', 'from'])
 })
 
-test('the query tool passes a normalized query to the query server function and formats its rows', async () => {
-	const { context, queries } = context_returning([[1n, Temporal.Instant.from('2026-03-04T05:06:07Z')]])
+test('the query tool runs a normalized query with the max execution time and formats its rows', async () => {
+	const { tool_context, queries } = tool_context_returning([[1n, Temporal.Instant.from('2026-03-04T05:06:07Z')]])
 
-	const result = await query_tool.run({ select, from, limit: 5 }, context)
+	const result = await query_tool.run({ select, from, limit: 5 }, tool_context)
 
 	assert.deepEqual(queries, [{
 		select,
@@ -52,17 +53,25 @@ test('the query tool passes a normalized query to the query server function and 
 		order_by: [],
 		having: null,
 		limit: 5n,
+		max_execution_time_ms: 5000n,
 	}])
 	assert.deepEqual(result, { columns: ['client_id', 'created_at'], rows: [[1, '2026-03-04T05:06:07Z']] })
 })
 
-test('the query tool reports what the validator rejects and does not run the query', async () => {
-	const { context, queries } = context_returning([])
+test('the query tool rejects a max execution time from the client', async () => {
+	const { tool_context, queries } = tool_context_returning([])
 
-	await assert.rejects(query_tool.run({ select, from: { table_name: 'client' } }, context), /query\.from/)
-	await assert.rejects(query_tool.run({ select, from, limit: -1 }, context), /positive bigint/)
-	await assert.rejects(query_tool.run({ select, from, for_update: true }, context), /for_update is not allowed/)
-	await assert.rejects(query_tool.run(undefined, context), /not an object/)
+	await assert.rejects(query_tool.run({ select, from, max_execution_time_ms: 999999 }, tool_context), /max_execution_time_ms/)
+	assert.deepEqual(queries, [])
+})
+
+test('the query tool reports what the validator rejects and does not run the query', async () => {
+	const { tool_context, queries } = tool_context_returning([])
+
+	await assert.rejects(query_tool.run({ select, from: { table_name: 'client' } }, tool_context), /query\.from/)
+	await assert.rejects(query_tool.run({ select, from, limit: -1 }, tool_context), /positive bigint/)
+	await assert.rejects(query_tool.run({ select, from, for_update: true }, tool_context), /for_update is not allowed/)
+	await assert.rejects(query_tool.run(undefined, tool_context), /not an object/)
 	assert.deepEqual(queries, [])
 })
 
@@ -73,10 +82,10 @@ test('every function name and comparator in the input schema is one the validato
 })
 
 test('the example in the description is a query the tool accepts', async () => {
-	const { context, queries } = context_returning([])
+	const { tool_context, queries } = tool_context_returning([])
 	const example = JSON.parse(query_tool.description.slice(query_tool.description.indexOf('{"select"')))
 
-	await query_tool.run(example, context)
+	await query_tool.run(example, tool_context)
 
 	assert.equal(queries.length, 1)
 })

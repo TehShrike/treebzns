@@ -1,7 +1,7 @@
-import { functions } from '../../server_functions/query.fns.ts'
-import format_query_result from './format_query_result.ts'
-import { read_only_annotations, server_function_tool } from './mcp_tool.ts'
-import normalize_query from './normalize_query.ts'
+import { non_transactional_safe_select_query_validator } from '#shared/sql_request/query_requires_transaction.ts'
+import { read_only_annotations, type McpTool } from '#lib/mcp/mcp_tool.ts'
+import format_query_result from './query_helper/format_query_result.ts'
+import normalize_query from './query_helper/normalize_query.ts'
 
 export const function_names = ['IS NOT NULL', 'IS NULL', 'COUNT', 'COUNT DISTINCT', 'MAX', 'MIN', 'SUM', 'AVG', 'IFNULL', 'GREATEST'] as const
 export const comparators = ['=', '!=', '<', '<=', '>', '>=', '<=>'] as const
@@ -183,7 +183,7 @@ const example_query = {
 	limit: 10,
 }
 
-export default server_function_tool({
+const query_tool: McpTool = {
 	name: 'query',
 	title: 'Query company data',
 	description: 'Runs one read-only SELECT, written as JSON, against the data of your company. '
@@ -193,7 +193,15 @@ export default server_function_tool({
 	required_scope: 'query:read',
 	input_schema,
 	annotations: read_only_annotations,
-	server_function: functions.query,
-	to_arg: normalize_query,
-	from_result: (rows, query) => format_query_result(query, rows),
-})
+	run: async (tool_arguments, { select_builder, max_execution_time_ms }) => {
+		const query = normalize_query(tool_arguments)
+		if (!non_transactional_safe_select_query_validator.is_valid(query)) {
+			throw new Error(non_transactional_safe_select_query_validator.get_messages(query, 'query').join(', '))
+		}
+
+		const rows = await select_builder.get_raw_rows({ ...query, max_execution_time_ms })
+		return format_query_result(query, rows)
+	},
+}
+
+export default query_tool
