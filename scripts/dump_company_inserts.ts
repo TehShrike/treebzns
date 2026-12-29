@@ -1,5 +1,6 @@
 // Dumps one company's rows from every table that has a company_id column into
-// company_inserts.sql at the repo root (gitignored — it holds client data). The file
+// company_inserts.sql at the repo root (gitignored — it holds client data). It skips the
+// OAuth tables, because loading them into another database signs every MCP client out. The file
 // deletes the company's rows per table and re-inserts them, capped at 100 rows per
 // INSERT. Run with the same env vars as the other db scripts:
 //
@@ -23,6 +24,7 @@ const company_id = args.company_id
 
 const ROWS_PER_INSERT = 100
 const BINARY_TYPES = new Set(['binary', 'varbinary', 'blob', 'tinyblob', 'mediumblob', 'longblob'])
+const OAUTH_TABLES = new Set(['oauth_authorization_code', 'oauth_token'])
 const OUTPUT_PATH = join(dirname(fileURLToPath(import.meta.url)), '..', 'company_inserts.sql')
 
 const connection = await mysql.createConnection({
@@ -54,7 +56,7 @@ try {
 
 	const tables = filter(
 		[...columns_by_table.keys()],
-		table => columns_by_table.get(table)!.some(column => column.name === 'company_id'),
+		table => !OAUTH_TABLES.has(table) && columns_by_table.get(table)!.some(column => column.name === 'company_id'),
 	)
 
 	const lines: string[] = [

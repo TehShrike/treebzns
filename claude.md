@@ -84,4 +84,4 @@ Every `_history` row carries `change_date` (the company-local calendar day) and 
 
 Client domain names, session information, and data must never be committed to git.  They may be exported to gitignored files, to /tmp, and imported to mysql.
 
-To dump one company's rows (every table with a company_id column) into the gitignored company_inserts.sql at the repo root, run `pnpm exec dotenv -- node scripts/dump_company_inserts.ts --company_id <id>`.  The file deletes the company's rows per table and re-inserts them, capped at 100 rows per INSERT.
+To dump one company's rows (every table with a company_id column) into the gitignored company_inserts.sql at the repo root, run `pnpm exec dotenv -- node scripts/dump_company_inserts.ts --company_id <id>`.  The file deletes the company's rows per table and re-inserts them, capped at 100 rows per INSERT.  The dump skips the OAuth tables (`oauth_authorization_code`, `oauth_token`), because loading them into another database signs every MCP client out.
