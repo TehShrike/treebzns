@@ -72,8 +72,8 @@ test('the query tool reports what the validator rejects and does not run the que
 	const { tool_context, queries } = tool_context_returning([])
 
 	await assert.rejects(run_query({ select, from: { table_name: 'client' } }, tool_context), /arguments\.from/)
-	await assert.rejects(run_query({ select, from, limit: -1 }, tool_context), /positive bigint/)
-	await assert.rejects(run_query({ select, from, for_update: true }, tool_context), /for_update is not allowed/)
+	await assert.rejects(run_query({ select, from, limit: -1 }, tool_context), /"arguments\.limit" should be 1 or more/)
+	await assert.rejects(run_query({ select, from, for_update: true }, tool_context), /should not have a property named "for_update"/)
 	await assert.rejects(run_query(undefined, tool_context), /not an object/)
 	assert.deepEqual(queries, [])
 })

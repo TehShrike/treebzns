@@ -1,7 +1,9 @@
+import type { AcceptedByJsonSchema } from '#shared/json_schema_to_validator.ts'
 import { non_transactional_safe_select_query_validator } from '#shared/sql_request/query_requires_transaction.ts'
+import type { SafeSelectQuery, SelectGrouping, SingleValue } from '#shared/sql_request/safe_select_query_validator.ts'
 import { mcp_tool, parse_with_validator, read_only_annotations } from '#lib/mcp/mcp_tool.ts'
 import format_query_result from './query_helper/format_query_result.ts'
-import normalize_query from './query_helper/normalize_query.ts'
+import normalize_query, { query_defaults } from './query_helper/normalize_query.ts'
 
 export const function_names = ['IS NOT NULL', 'IS NULL', 'COUNT', 'COUNT DISTINCT', 'MAX', 'MIN', 'SUM', 'AVG', 'IFNULL', 'GREATEST'] as const
 export const comparators = ['=', '!=', '<', '<=', '>', '>=', '<=>'] as const
@@ -15,7 +17,7 @@ const column_reference = {
 		column: { type: 'string' },
 	},
 	required: ['type', 'table_identifier', 'column'],
-}
+} as const
 
 const user_provided_value = {
 	type: 'object',
@@ -24,7 +26,7 @@ const user_provided_value = {
 		value: { type: ['string', 'number', 'boolean', 'null'], description: 'Write a DATETIME as a UTC string: YYYY-MM-DD HH:MM:SS.' },
 	},
 	required: ['type', 'value'],
-}
+} as const
 
 const function_expression = {
 	type: 'object',
@@ -39,7 +41,7 @@ const function_expression = {
 		},
 	},
 	required: ['type', 'function', 'arguments'],
-}
+} as const
 
 const operand_description = 'A "column reference", a "user provided value", or a "function" without alias and table_identifier.'
 
@@ -55,7 +57,7 @@ const comparison = {
 		},
 	},
 	required: ['type', 'left', 'comparator', 'right'],
-}
+} as const
 
 const grouping = (description: string) => ({
 	type: 'object',
@@ -65,7 +67,7 @@ const grouping = (description: string) => ({
 		expressions: { type: 'array', items: { type: 'object' } },
 	},
 	required: ['type', 'expressions'],
-})
+}) as const
 
 const where_grouping_description = 'Each expression is a comparison (see "where"), or a nested grouping of the same shape.'
 
@@ -73,7 +75,7 @@ const table_source_properties = {
 	table_name: { type: 'string', description: 'A table from get_schema. Use this or "subquery", not both.' },
 	subquery: { type: 'object', description: 'A derived table: a query with the same shape as the arguments of this tool. Its select names are the columns of "alias".' },
 	alias: { type: 'string', description: 'The table_identifier that column references use for this table.' },
-}
+} as const
 
 const input_schema = {
 	type: 'object',
@@ -151,9 +153,29 @@ const input_schema = {
 	},
 	required: ['select', 'from'],
 	additionalProperties: false,
-}
+} as const
 
-const example_query = {
+type NotInJson = undefined | Exclude<SingleValue, string | number | bigint | boolean | null>
+type NotInInputSchema = 'UUID_TO_BIN' | SelectGrouping
+
+type JsonForm<Value> =
+	Value extends NotInJson | NotInInputSchema ? never
+	: Value extends bigint ? number
+	: Value extends SafeSelectQuery ? QueryToolArguments
+	: Value extends readonly (infer Item)[] ? JsonForm<Item>[]
+	: Value extends object ? { [Key in keyof Value]: JsonForm<Value[Key]> }
+	: Value
+
+type QueryKey = Exclude<keyof SafeSelectQuery, 'for_update' | 'max_execution_time_ms'>
+type DefaultedQueryKey = keyof typeof query_defaults
+
+type QueryToolArguments = AcceptedByJsonSchema<typeof input_schema, {
+	[Key in Exclude<QueryKey, DefaultedQueryKey>]: JsonForm<SafeSelectQuery[Key]>
+} & {
+	[Key in DefaultedQueryKey]?: JsonForm<NonNullable<SafeSelectQuery[Key]>>
+}>
+
+const example_query: QueryToolArguments = {
 	select: [
 		{ type: 'column reference', table_identifier: 'c', column: 'name' },
 		{ type: 'function', function: 'COUNT', arguments: [], alias: 'project_count', table_identifier: 'p' },

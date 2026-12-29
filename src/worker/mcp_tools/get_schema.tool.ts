@@ -1,16 +1,9 @@
 import { filter, map } from '#shared/array.ts'
 import from_entries from '#shared/from_entries.ts'
-import jv from '#shared/json_validator.ts'
 import object_keys from '#shared/object_keys.ts'
 import safe_select_query_builder from '#shared/treebzns_db/safe_select_query_builder.ts'
 import { blacklisted_tables, non_tenanted_table_names } from '#shared/treebzns_db/tenanted_query_builder.ts'
-import { mcp_tool, parse_with_validator, read_only_annotations } from '#lib/mcp/mcp_tool.ts'
-
-const arguments_validator = jv.object({
-	tables: jv.optional(jv.array(jv.is_string)),
-})
-
-const parse_arguments = parse_with_validator(arguments_validator)
+import { mcp_tool, read_only_annotations } from '#lib/mcp/mcp_tool.ts'
 
 const blacklisted_table_set = new Set<string>(blacklisted_tables)
 
@@ -48,7 +41,7 @@ const get_schema_tool = mcp_tool({
 		additionalProperties: false,
 	},
 	annotations: read_only_annotations,
-	parse: parse_arguments,
+	parse: tool_arguments => tool_arguments,
 	run: async tool_arguments => get_schema(tool_arguments),
 })
 

@@ -9,7 +9,7 @@ const is_json_object = (value: unknown): value is JsonObject =>
 
 const integer_to_bigint = (value: unknown): unknown => Number.isSafeInteger(value) ? BigInt(value as number) : value
 
-const query_defaults = {
+export const query_defaults = {
 	joins: [],
 	where: null,
 	group_by: [],
@@ -28,14 +28,12 @@ const normalize_node = (node: unknown): unknown => {
 
 	return from_entries(map(
 		object_to_entries(node),
-		([key, value]): [string, unknown] => [key, key === 'subquery' ? normalize_query(value) : normalize_node(value)],
+		([key, value]): [string, unknown] => [key, key === 'subquery' && is_json_object(value) ? normalize_query(value) : normalize_node(value)],
 	))
 }
 
 // The SafeSelectQuery validator runs on the result, so anything malformed passes through for it to reject.
-const normalize_query = (query: unknown): unknown => {
-	if (!is_json_object(query)) return query
-
+const normalize_query = (query: JsonObject): JsonObject => {
 	if (query.for_update !== undefined && query.for_update !== false) {
 		throw new Error('for_update is not allowed')
 	}

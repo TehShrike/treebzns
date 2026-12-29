@@ -48,7 +48,7 @@ const is_integer = (input: unknown): input is number => Number.isInteger(input)
 
 const integer_validator: Validator<number> = {
 	is_valid: is_integer,
-	get_messages: (input: unknown, name: string) => (is_number(input) ? [] : [`${double_quote(name)} is not an integer`]),
+	get_messages: (input: unknown, name: string) => (is_integer(input) ? [] : [`${double_quote(name)} is not an integer`]),
 }
 
 const is_boolean = (input: unknown): input is boolean => typeof input === `boolean`

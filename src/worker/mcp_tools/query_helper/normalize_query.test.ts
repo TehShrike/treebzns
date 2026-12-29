@@ -24,20 +24,20 @@ test('normalize_query fills in the keys a client may leave out', () => {
 
 test('normalize_query keeps the keys a client sends', () => {
 	const order_by = [{ expression: { type: 'column reference', table_identifier: 'c', column: 'name' }, direction: 'ASC' }]
-	const query = normalize_query({ select, from, order_by }) as Record<string, unknown>
+	const query = normalize_query({ select, from, order_by })
 
 	assert.deepEqual(query.order_by, order_by)
 })
 
 test('normalize_query turns an integer limit into a bigint', () => {
-	const query = normalize_query({ select, from, limit: 25 }) as Record<string, unknown>
+	const query = normalize_query({ select, from, limit: 25 })
 
 	assert.equal(query.limit, 25n)
 	assert.equal(non_transactional_safe_select_query_validator.is_valid(query), true)
 })
 
 test('normalize_query leaves a limit that is not an integer for the validator to reject', () => {
-	const query = normalize_query({ select, from, limit: 1.5 }) as Record<string, unknown>
+	const query = normalize_query({ select, from, limit: 1.5 })
 
 	assert.equal(query.limit, 1.5)
 	assert.equal(non_transactional_safe_select_query_validator.is_valid(query), false)
@@ -114,7 +114,7 @@ test('normalize_query rejects for_update at the root and in a subquery', () => {
 })
 
 test('normalize_query drops for_update: false', () => {
-	const query = normalize_query({ select, from, for_update: false }) as Record<string, unknown>
+	const query = normalize_query({ select, from, for_update: false })
 
 	assert.equal('for_update' in query, false)
 })
@@ -123,7 +123,7 @@ test('normalize_query rejects an empty select', () => {
 	assert.throws(() => normalize_query({ select: [], from }), /select must have at least one expression/)
 })
 
-test('normalize_query passes a value that is not an object through for the validator to reject', () => {
-	assert.equal(normalize_query('SELECT 1'), 'SELECT 1')
-	assert.equal(normalize_query(null), null)
+test('normalize_query passes a subquery that is not an object through for the validator to reject', () => {
+	assert.deepEqual(normalize_query({ select, from: { subquery: 'SELECT 1', alias: 'd' } }).from, { subquery: 'SELECT 1', alias: 'd' })
+	assert.deepEqual(normalize_query({ select, from: { subquery: null, alias: 'd' } }).from, { subquery: null, alias: 'd' })
 })

@@ -1,3 +1,4 @@
+import json_schema_to_validator, { type FromJsonSchema, type JsonSchema } from '#shared/json_schema_to_validator.ts'
 import type { Validator } from '#shared/json_validator.ts'
 import type { TenantedSelectBuilder } from '#shared/treebzns_db/make_tenanted_select_builder.ts'
 
@@ -11,7 +12,7 @@ export type McpTool<ToolArguments> = {
 	title: string
 	description: string
 	required_scope: string
-	input_schema: Record<string, unknown>
+	input_schema: JsonSchema
 	annotations: {
 		readOnlyHint: boolean
 		destructiveHint: boolean
@@ -22,14 +23,23 @@ export type McpTool<ToolArguments> = {
 	run: (tool_arguments: ToolArguments, tool_context: McpToolContext) => Promise<unknown>
 }
 
-export const mcp_tool = <ToolArguments>(tool: McpTool<ToolArguments>) => tool
-
 export const parse_with_validator = <ToolArguments>(validator: Validator<ToolArguments>) => (tool_arguments: unknown): ToolArguments => {
 	if (!validator.is_valid(tool_arguments)) {
 		throw new Error(validator.get_messages(tool_arguments, 'arguments').join(', '))
 	}
 
 	return tool_arguments
+}
+
+export const mcp_tool = <const Schema extends JsonSchema, ToolArguments>(
+	{ parse, ...tool }: Omit<McpTool<ToolArguments>, 'input_schema' | 'parse'> & {
+		input_schema: Schema
+		parse: (tool_arguments: FromJsonSchema<Schema>) => ToolArguments
+	},
+): McpTool<ToolArguments> => {
+	const parse_input_schema = parse_with_validator(json_schema_to_validator(tool.input_schema))
+
+	return { ...tool, parse: tool_arguments => parse(parse_input_schema(tool_arguments)) }
 }
 
 export const read_only_annotations: McpTool<unknown>['annotations'] = {
